@@ -280,7 +280,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
 }
 
-app.UseHttpsRedirection();
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VERCEL")))
+    app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 

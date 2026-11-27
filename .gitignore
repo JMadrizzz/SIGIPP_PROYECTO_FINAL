@@ -4,3 +4,7 @@ obj/
 .vscode/
 *.user
 *.suo
+.vercel/
+.env
+.env.*
+!.env.example

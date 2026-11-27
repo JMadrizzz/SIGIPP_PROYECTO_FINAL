@@ -1,0 +1,11 @@
+**/bin
+**/obj
+.git
+.vs
+.vscode
+.vercel
+.env
+.env.*
+!.env.example
+*.user
+*.suo
