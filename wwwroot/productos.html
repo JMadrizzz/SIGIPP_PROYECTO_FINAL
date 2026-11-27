@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Productos | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-paw"></i></div>
+            <div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item active"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb"><span class="current">Catálogo de Productos</span></div>
+            <div class="topnav-actions">
+                <div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole">Rol</div></div></div>
+            </div>
+        </nav>
+
+        <main class="page-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Catálogo de Productos</h1>
+                    <p class="page-subtitle">Registro y actualización de productos</p>
+                </div>
+                <div class="page-actions">
+                    <a href="/producto-formulario.html" class="btn btn-primary" id="btnNuevoProducto" hidden><i class="fas fa-plus"></i> Nuevo Producto</a>
+                </div>
+            </div>
+
+            <form class="filter-bar" id="filtrosProductos">
+                <div class="form-group">
+                    <label class="form-label" for="buscar">Buscar producto</label>
+                    <input type="search" id="buscar" class="form-control" placeholder="Nombre o SKU">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="filtroCategoria">Categoría</label>
+                    <select id="filtroCategoria" class="form-control">
+                        <option value="">Todas las categorías</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="filtroDisponibilidad">Disponibilidad</label>
+                    <select id="filtroDisponibilidad" class="form-control">
+                        <option value="">Todas</option>
+                        <option value="disponible">Disponible</option>
+                        <option value="agotado">Agotado</option>
+                        <option value="bajo">Bajo mínimo</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-8">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Buscar</button>
+                    <button type="button" class="btn btn-secondary" id="limpiarFiltros"><i class="fas fa-eraser"></i> Limpiar</button>
+                </div>
+            </form>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title">Catálogo de Productos</div></div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio venta</th><th>Margen</th><th>Costo unitario</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Estado</th><th>Acciones</th></tr>
+                            </thead>
+                            <tbody id="tablaProductos"><tr><td colspan="10" class="text-center">Cargando productos...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                        <button class="btn btn-secondary btn-sm" id="paginaProductosAnterior" type="button" disabled>Anterior</button>
+                        <span id="paginaProductosInfo">0 productos</span>
+                        <button class="btn btn-secondary btn-sm" id="paginaProductosSiguiente" type="button" disabled>Siguiente</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    let productos = [];
+    let paginaProductos = 1;
+    let totalPaginasProductos = 0;
+    let totalProductos = 0;
+    const tamanoPaginaProductos = 50;
+    const porcentaje = new Intl.NumberFormat('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    let categoriasCargadas = false;
+
+    async function cargarCategorias() {
+        if (categoriasCargadas) return;
+        const response = await fetch('/api/productos/categorias');
+        if (response.status === 401) {
+            window.location.href = '/login.html';
+            return;
+        }
+        if (!response.ok) throw new Error('No fue posible cargar las categorías.');
+
+        const categorias = await response.json();
+        const selector = document.getElementById('filtroCategoria');
+        categorias.forEach(categoria => {
+            const opcion = document.createElement('option');
+            opcion.value = categoria.idCategoria;
+            opcion.textContent = categoria.nombre;
+            selector.appendChild(opcion);
+        });
+        categoriasCargadas = true;
+    }
+
+    async function cargarProductos(pagina = 1) {
+        try {
+            const parametros = new URLSearchParams({
+                pagina: String(pagina),
+                tamanoPagina: String(tamanoPaginaProductos)
+            });
+            const busqueda = document.getElementById('buscar').value.trim();
+            const categoria = document.getElementById('filtroCategoria').value;
+            const disponibilidad = document.getElementById('filtroDisponibilidad').value;
+            if (busqueda) parametros.set('busqueda', busqueda);
+            if (categoria) parametros.set('idCategoria', categoria);
+            if (disponibilidad) parametros.set('disponibilidad', disponibilidad);
+
+            const [respuestaProductos] = await Promise.all([
+                fetch(`/api/productos?${parametros}`),
+                cargarCategorias()
+            ]);
+            if (respuestaProductos.status === 401) {
+                window.location.href = '/login.html';
+                return;
+            }
+            if (!respuestaProductos.ok) throw new Error('No fue posible obtener los productos.');
+
+            const datos = await respuestaProductos.json();
+            if (!datos || !Array.isArray(datos.elementos))
+                throw new Error('El servidor devolvió un formato de productos inesperado.');
+            productos = datos.elementos;
+            paginaProductos = datos.pagina;
+            totalPaginasProductos = datos.totalPaginas;
+            totalProductos = datos.total;
+            mostrarProductos(productos);
+        } catch (error) {
+            const tabla = document.getElementById('tablaProductos');
+            tabla.replaceChildren();
+            const fila = tabla.insertRow();
+            const celda = fila.insertCell();
+            celda.colSpan = 10;
+            celda.className = 'text-center';
+            celda.textContent = error.message;
+            console.error(error);
+        }
+    }
+
+    function mostrarProductos(lista) {
+        const tabla = document.getElementById('tablaProductos');
+        tabla.replaceChildren();
+        if (lista.length === 0) {
+            const fila = tabla.insertRow();
+            const celda = fila.insertCell();
+            celda.colSpan = 10;
+            celda.className = 'text-center';
+            celda.textContent = 'No se encontraron productos.';
+            document.getElementById('paginaProductosInfo').textContent = '0 productos';
+            document.getElementById('paginaProductosAnterior').disabled = true;
+            document.getElementById('paginaProductosSiguiente').disabled = true;
+            return;
+        }
+
+        const formatoPrecio = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
+        lista.forEach(producto => {
+            const fila = tabla.insertRow();
+            [
+                producto.sku,
+                producto.nombre,
+                producto.categoria || '',
+                formatoPrecio.format(producto.precio)
+            ].forEach(valor => {
+                fila.insertCell().textContent = valor;
+            });
+
+            const celdaMargen = fila.insertCell();
+            celdaMargen.textContent = `${porcentaje.format(producto.margenPorcentaje)}%`;
+
+            fila.insertCell().textContent = formatoPrecio.format(producto.costoUnitario);
+            fila.insertCell().textContent = producto.stockActual;
+            fila.insertCell().textContent = producto.stockMinimo;
+
+            const estado = fila.insertCell();
+            const insignia = document.createElement('span');
+            insignia.className = `badge ${producto.estado === 1 ? 'badge-success' : 'badge-danger'}`;
+            insignia.textContent = producto.estado === 1 ? 'Activo' : 'Inactivo';
+            estado.appendChild(insignia);
+
+            const acciones = fila.insertCell();
+            acciones.className = 'actions-cell';
+            const editar = document.createElement('a');
+            editar.className = 'btn btn-sm btn-outline-primary';
+            editar.href = `/producto-formulario.html?id=${encodeURIComponent(producto.idProducto)}`;
+            editar.textContent = 'Editar';
+            if (document.body.dataset.canManageProducts === 'true')
+                acciones.appendChild(editar);
+        });
+        document.getElementById('paginaProductosInfo').textContent =
+            `Página ${paginaProductos} de ${totalPaginasProductos} · Total: ${totalProductos} producto(s)`;
+        document.getElementById('paginaProductosAnterior').disabled = paginaProductos <= 1;
+        document.getElementById('paginaProductosSiguiente').disabled =
+            totalPaginasProductos === 0 || paginaProductos >= totalPaginasProductos;
+    }
+
+    function filtrarProductos(event) {
+        if (event) event.preventDefault();
+        cargarProductos(1);
+    }
+
+    document.getElementById('filtrosProductos').addEventListener('submit', filtrarProductos);
+    document.getElementById('paginaProductosAnterior').addEventListener('click', () => {
+        cargarProductos(paginaProductos - 1);
+    });
+    document.getElementById('paginaProductosSiguiente').addEventListener('click', () => {
+        cargarProductos(paginaProductos + 1);
+    });
+    document.addEventListener('sigipp:access-ready', event => {
+        document.getElementById('btnNuevoProducto').hidden = !event.detail.permisos.includes('Products.Manage');
+        mostrarProductos(productos);
+    });
+    document.getElementById('limpiarFiltros').addEventListener('click', () => {
+        document.getElementById('filtrosProductos').reset();
+        cargarProductos(1);
+    });
+    document.getElementById('sidebarToggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+        } catch (error) {
+            console.error('No fue posible cerrar sesión.', error);
+        }
+        window.location.href = '/login.html';
+    });
+    async function cargarUsuario() {
+        const response = await fetch('/api/auth/user');
+        if (response.status === 401) {
+            window.location.href = '/login.html';
+            return;
+        }
+        if (!response.ok) throw new Error('No fue posible cargar el usuario.');
+        const usuario = await response.json();
+        document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+        document.getElementById('userRole').textContent = usuario.rol || '';
+        document.getElementById('userAvatar').textContent =
+            (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+    }
+    cargarUsuario().catch(error => console.error(error));
+
+    cargarProductos();
+</script>
+</body>
+</html>

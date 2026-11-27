@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display: none !important; }
+        .user-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .user-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.5); }
+        .user-modal-card { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--bg-white); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+        .user-modal-header, .user-modal-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+        .user-modal-footer { justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border-color); border-bottom: 0; }
+        .user-modal-body { padding: 20px; }
+        .user-name-cell { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+        .user-initials { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; color: #fff; background: var(--pink-primary); font-size: 12px; font-weight: 700; }
+        .user-actions { display: flex; gap: 6px; }
+        @media (max-width: 768px) {
+            .user-summary-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 480px) {
+            .user-summary-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-paw"></i></div>
+            <div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item active admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/Dashboard" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Administración <span class="crumb-sep">/</span> <span class="current">Gestión de Usuarios</span></div>
+            <div class="topnav-actions">
+                <div class="user-menu">
+                    <div class="user-avatar" id="userAvatar">--</div>
+                    <div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="page-content" id="usuariosMain" hidden>
+            <div class="alert alert-info mb-16">
+                <i class="fas fa-shield-halved"></i>
+                <div>Administración exclusiva para el rol <strong>Administrador</strong>. El inicio de sesión se realiza con el correo electrónico o el nombre del usuario.</div>
+            </div>
+            <div class="alert alert-success mb-16" id="alertExito" role="status" hidden><i class="fas fa-circle-check"></i><div id="mensajeExito"></div></div>
+            <div class="alert alert-danger mb-16" id="alertError" role="alert" hidden><i class="fas fa-circle-exclamation"></i><div id="mensajeError"></div></div>
+
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Gestión de Usuarios</h1>
+                    <p class="page-subtitle">Cuentas, roles y control de acceso del sistema.</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-secondary" id="btnGestionRoles" href="/09_Roles.html" hidden><i class="fas fa-user-shield"></i> Gestionar Roles</a>
+                    <button class="btn btn-primary" type="button" id="btnNuevo"><i class="fas fa-user-plus"></i> Nuevo Usuario</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid user-summary-grid mb-20">
+                <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-users"></i></div><div><div class="kpi-value" id="totalUsuarios">0</div><div class="kpi-label">Usuarios registrados</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon success"><i class="fas fa-user-check"></i></div><div><div class="kpi-value" id="usuariosActivos">0</div><div class="kpi-label">Activos</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon" style="background:var(--danger-light);color:var(--danger)"><i class="fas fa-lock"></i></div><div><div class="kpi-value" id="usuariosBloqueados">0</div><div class="kpi-label">Bloqueados</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon" style="background:#ECEFF1;color:var(--dark-secondary)"><i class="fas fa-user-slash"></i></div><div><div class="kpi-value" id="usuariosInactivos">0</div><div class="kpi-label">Inactivos</div></div></div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="form-group" style="flex:1;min-width:200px">
+                    <label class="form-label" for="buscarUser">Buscar usuario</label>
+                    <div class="input-icon-left"><i class="fas fa-magnifying-glass"></i><input type="search" class="form-control" id="buscarUser" placeholder="Nombre o correo electrónico"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="filtroRol">Rol</label>
+                    <select class="form-control" id="filtroRol"><option value="">Todos los roles</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="filtroEstado">Estado</label>
+                    <select class="form-control" id="filtroEstado">
+                        <option value="">Todos</option><option value="1">Activo</option><option value="2">Bloqueado</option><option value="0">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-users"></i> Usuarios del Sistema</div><span class="table-info" id="userInfo">Cargando...</span></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Usuario</th><th>Correo Electrónico</th><th>Rol</th><th>Último Acceso</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="tbodyUsuarios"><tr><td colspan="7">Cargando usuarios...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mt-16">
+                <div class="card-header"><div class="card-title"><i class="fas fa-circle-info"></i> Descripción de Roles (RBAC)</div></div>
+                <div class="card-body"><div class="grid-2" id="listaRoles"></div></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="user-modal" id="modalUsuario" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+    <form class="user-modal-card" id="formUsuario">
+        <div class="user-modal-header"><h2 id="modalTitulo" style="font-size:16px"><i class="fas fa-user-plus" style="color:var(--pink-primary)"></i> Nuevo Usuario</h2><button class="btn btn-sm btn-secondary" type="button" id="btnCerrar" aria-label="Cerrar"><i class="fas fa-xmark"></i></button></div>
+        <div class="user-modal-body">
+            <div class="form-group"><label class="form-label" for="mNombre">Nombre completo <span class="req">*</span></label><input type="text" id="mNombre" class="form-control" maxlength="150" autocomplete="name" required></div>
+            <div class="form-group"><label class="form-label" for="mCorreo">Correo electrónico <span class="req">*</span></label><input type="email" id="mCorreo" class="form-control" maxlength="150" autocomplete="email" required></div>
+            <div class="form-group"><label class="form-label" for="mRol">Rol <span class="req">*</span></label><select id="mRol" class="form-control" required></select></div>
+            <div class="form-group"><label class="form-label" for="mPass">Contraseña <span class="req" id="passwordRequired">*</span></label><input type="password" id="mPass" class="form-control" minlength="8" maxlength="100" autocomplete="new-password"><small class="text-muted" id="passwordHelp">Mínimo 8 caracteres. Se guarda usando BCrypt.</small></div>
+        </div>
+        <div class="user-modal-footer"><button class="btn btn-secondary" type="button" id="btnCancelar">Cancelar</button><button class="btn btn-primary" type="submit" id="btnGuardar"><i class="fas fa-floppy-disk"></i> Guardar Usuario</button></div>
+    </form>
+</div>
+
+<script>
+(() => {
+    const usuariosMain = document.getElementById('usuariosMain');
+    const modal = document.getElementById('modalUsuario');
+    const form = document.getElementById('formUsuario');
+    const usuarios = [];
+    let roles = [];
+    let editandoId = null;
+
+    async function request(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...options.headers }
+        });
+        const data = response.status === 204 ? null : await response.json().catch(() => null);
+        if (!response.ok) {
+            if (response.status === 401) window.location.assign('/login.html');
+            if (response.status === 403) window.location.assign('/Dashboard');
+            throw new Error(data?.message || 'No fue posible completar la operación.');
+        }
+        return data;
+    }
+
+    function mostrarAlerta(tipo, mensaje) {
+        const error = tipo === 'error';
+        const el = document.getElementById(error ? 'alertError' : 'alertExito');
+        const otro = document.getElementById(error ? 'alertExito' : 'alertError');
+        document.getElementById(error ? 'mensajeError' : 'mensajeExito').textContent = mensaje;
+        el.hidden = false;
+        otro.hidden = true;
+    }
+
+    function textoEstado(estado) {
+        return estado === 1 ? 'Activo' : estado === 2 ? 'Bloqueado' : 'Inactivo';
+    }
+
+    function fechaLocal(fecha) {
+        return fecha ? new Intl.DateTimeFormat('es-CR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(fecha)) : 'Sin accesos registrados';
+    }
+
+    function renderizar() {
+        const consulta = document.getElementById('buscarUser').value.trim().toLocaleLowerCase();
+        const rol = document.getElementById('filtroRol').value;
+        const estado = document.getElementById('filtroEstado').value;
+        const filtrados = usuarios.filter(usuario =>
+            (!consulta || usuario.nombre.toLocaleLowerCase().includes(consulta) || usuario.correo.toLocaleLowerCase().includes(consulta)) &&
+            (!rol || String(usuario.idRol) === rol) &&
+            (!estado || String(usuario.estado) === estado)
+        );
+
+        document.getElementById('totalUsuarios').textContent = usuarios.length;
+        document.getElementById('usuariosActivos').textContent = usuarios.filter(usuario => usuario.estado === 1).length;
+        document.getElementById('usuariosBloqueados').textContent = usuarios.filter(usuario => usuario.estado === 2).length;
+        document.getElementById('usuariosInactivos').textContent = usuarios.filter(usuario => usuario.estado === 0).length;
+        document.getElementById('userInfo').textContent = `${filtrados.length} de ${usuarios.length} usuario(s)`;
+
+        const body = document.getElementById('tbodyUsuarios');
+        body.replaceChildren();
+        if (!filtrados.length) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 7;
+            cell.innerHTML = '<div class="empty-state"><i class="fas fa-users-slash"></i><p>No se encontraron usuarios.</p></div>';
+            return;
+        }
+
+        filtrados.forEach(usuario => {
+            const row = body.insertRow();
+            row.insertCell().textContent = `#${usuario.id}`;
+            const nameCell = row.insertCell();
+            const nameWrap = document.createElement('div');
+            nameWrap.className = 'user-name-cell';
+            const initials = document.createElement('span');
+            initials.className = 'user-initials';
+            initials.textContent = usuario.nombre.split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
+            const name = document.createElement('span');
+            name.textContent = usuario.nombre;
+            nameWrap.append(initials, name);
+            nameCell.append(nameWrap);
+            row.insertCell().textContent = usuario.correo;
+            const roleCell = row.insertCell();
+            const roleBadge = document.createElement('span');
+            roleBadge.className = 'badge badge-primary';
+            roleBadge.textContent = usuario.rol;
+            roleCell.append(roleBadge);
+            row.insertCell().textContent = fechaLocal(usuario.ultimoAcceso);
+            const stateCell = row.insertCell();
+            const stateBadge = document.createElement('span');
+            stateBadge.className = `badge ${usuario.estado === 1 ? 'badge-success' : usuario.estado === 2 ? 'badge-danger' : 'badge-dark'}`;
+            const dot = document.createElement('span');
+            dot.className = `status-dot ${usuario.estado === 1 ? 'green' : usuario.estado === 2 ? 'red' : 'gray'}`;
+            stateBadge.append(dot, document.createTextNode(textoEstado(usuario.estado)));
+            stateCell.append(stateBadge);
+            const actionsCell = row.insertCell();
+            actionsCell.className = 'actions-cell';
+            const actions = document.createElement('div');
+            actions.className = 'user-actions';
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.className = 'btn btn-sm btn-secondary';
+            editButton.title = 'Editar usuario';
+            editButton.innerHTML = '<i class="fas fa-pen-to-square"></i>';
+            editButton.addEventListener('click', () => abrirEdicion(usuario));
+            actions.append(editButton);
+
+            const stateButton = document.createElement('button');
+            stateButton.type = 'button';
+            const activar = usuario.estado !== 1;
+            stateButton.className = `btn btn-sm ${activar ? 'btn-success' : 'btn-warning'}`;
+            stateButton.title = activar ? 'Activar cuenta' : 'Bloquear cuenta';
+            stateButton.innerHTML = activar ? '<i class="fas fa-lock-open"></i>' : '<i class="fas fa-lock"></i>';
+            stateButton.addEventListener('click', () => cambiarEstado(usuario, activar ? 1 : 2));
+            actions.append(stateButton);
+            actionsCell.append(actions);
+        });
+    }
+
+    function poblarRoles() {
+        const filtros = document.getElementById('filtroRol');
+        const seleccionado = filtros.value;
+        filtros.replaceChildren(new Option('Todos los roles', ''));
+        const select = document.getElementById('mRol');
+        select.replaceChildren(new Option('— Seleccione —', ''));
+        roles.forEach(rol => {
+            filtros.add(new Option(rol.nombre, String(rol.id)));
+            select.add(new Option(rol.nombre, String(rol.id)));
+        });
+        filtros.value = seleccionado;
+    }
+
+    function renderizarRoles() {
+        const contenedor = document.getElementById('listaRoles');
+        contenedor.replaceChildren();
+        roles.forEach(rol => {
+            const item = document.createElement('div');
+            item.className = 'info-box';
+            const nombre = document.createElement('span');
+            nombre.className = 'badge badge-primary';
+            nombre.textContent = rol.nombre;
+            const descripcion = document.createElement('span');
+            descripcion.className = 'fs-12 text-muted';
+            descripcion.textContent = rol.descripcion || 'No se ha registrado una descripción para este rol.';
+            item.append(nombre, descripcion);
+            contenedor.append(item);
+        });
+        if (!roles.length) {
+            const sinRoles = document.createElement('p');
+            sinRoles.className = 'text-muted';
+            sinRoles.textContent = 'No hay roles configurados en el sistema.';
+            contenedor.append(sinRoles);
+        }
+    }
+
+    async function cargarDatos() {
+        const [listaUsuarios, listaRoles] = await Promise.all([request('/api/usuarios'), request('/api/usuarios/roles')]);
+        usuarios.splice(0, usuarios.length, ...listaUsuarios);
+        roles = listaRoles;
+        poblarRoles();
+        renderizarRoles();
+        renderizar();
+        usuariosMain.hidden = false;
+    }
+
+    function abrirNuevo() {
+        editandoId = null;
+        form.reset();
+        document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-user-plus" style="color:var(--pink-primary)"></i> Nuevo Usuario';
+        document.getElementById('mPass').required = true;
+        document.getElementById('passwordRequired').hidden = false;
+        document.getElementById('passwordHelp').textContent = 'Mínimo 8 caracteres. Se guarda usando BCrypt.';
+        modal.hidden = false;
+        document.getElementById('mNombre').focus();
+    }
+
+    function abrirEdicion(usuario) {
+        editandoId = usuario.id;
+        form.reset();
+        document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-user-pen" style="color:var(--pink-primary)"></i> Editar Usuario';
+        document.getElementById('mNombre').value = usuario.nombre;
+        document.getElementById('mCorreo').value = usuario.correo;
+        document.getElementById('mRol').value = String(usuario.idRol);
+        document.getElementById('mPass').required = false;
+        document.getElementById('passwordRequired').hidden = true;
+        document.getElementById('passwordHelp').textContent = 'Deje en blanco para conservar la contraseña actual.';
+        modal.hidden = false;
+        document.getElementById('mNombre').focus();
+    }
+
+    async function guardar(event) {
+        event.preventDefault();
+        const data = {
+            nombre: document.getElementById('mNombre').value.trim(),
+            email: document.getElementById('mCorreo').value.trim(),
+            idRol: Number(document.getElementById('mRol').value)
+        };
+        const password = document.getElementById('mPass').value;
+        if (password) data.password = password;
+        const endpoint = editandoId === null ? '/api/usuarios' : `/api/usuarios/${editandoId}`;
+        try {
+            await request(endpoint, { method: editandoId === null ? 'POST' : 'PUT', body: JSON.stringify(data) });
+            modal.hidden = true;
+            mostrarAlerta('success', editandoId === null ? 'Usuario creado correctamente.' : 'Usuario actualizado correctamente.');
+            await cargarDatos();
+        } catch (error) {
+            mostrarAlerta('error', error.message);
+        }
+    }
+
+    async function cambiarEstado(usuario, estado) {
+        const accion = estado === 1 ? 'activar' : 'bloquear';
+        if (!window.confirm(`¿Desea ${accion} la cuenta de "${usuario.nombre}"?`)) return;
+        try {
+            const data = await request(`/api/usuarios/${usuario.id}/estado`, { method: 'PUT', body: JSON.stringify({ estado }) });
+            mostrarAlerta('success', data.message);
+            await cargarDatos();
+        } catch (error) {
+            mostrarAlerta('error', error.message);
+        }
+    }
+
+    async function iniciar() {
+        try {
+            const actual = await request('/api/auth/user');
+            if (actual.rol !== 'Administrador') return;
+            document.getElementById('userName').textContent = actual.nombre || 'Usuario';
+            document.getElementById('userRole').textContent = actual.rol;
+            document.getElementById('userAvatar').textContent = (actual.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+            await cargarDatos();
+        } catch (error) {
+            mostrarAlerta('error', error.message);
+            usuariosMain.hidden = false;
+        }
+    }
+
+    document.getElementById('btnNuevo').addEventListener('click', abrirNuevo);
+    document.getElementById('btnCerrar').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('btnCancelar').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('sidebarToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+        } finally {
+            window.location.assign('/login.html');
+        }
+    });
+    document.getElementById('buscarUser').addEventListener('input', renderizar);
+    document.getElementById('filtroRol').addEventListener('change', renderizar);
+    document.getElementById('filtroEstado').addEventListener('change', renderizar);
+    form.addEventListener('submit', guardar);
+    modal.addEventListener('click', event => { if (event.target === modal) modal.hidden = true; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') modal.hidden = true; });
+    iniciar();
+})();
+</script>
+</body>
+</html>

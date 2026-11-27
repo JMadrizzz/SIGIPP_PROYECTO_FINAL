@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Producto | SIGIPP</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        .margin-field { display:flex; align-items:center; gap:8px; }
+        .margin-percent-suffix { color:var(--text-muted); font-weight:600; }
+    </style>
+</head>
+
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-paw"></i></div>
+            <div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item active"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden>
+                <i class="fas fa-users-gear"></i> Gestión de Usuarios
+            </a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden>
+                <i class="fas fa-shield-halved"></i> Bitácora de Auditoría
+            </a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb"><span class="current">Formulario de Producto</span></div>
+        </nav>
+
+        <main class="page-content">
+
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" id="titulo">
+                        Registrar Nuevo Producto
+                    </h1>
+
+                    <p class="page-subtitle" id="subtitulo">
+                        Complete los datos del producto.
+                    </p>
+                </div>
+
+                <div class="page-actions">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="window.location.href='/productos.html'">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <div class="card-title">
+                        Información del Producto
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    <form id="productoForm">
+
+                        <div class="form-row-2">
+
+                            <div class="form-group">
+                                <label class="form-label" for="sku">
+                                    Código SKU
+                                    <span class="req">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="sku"
+                                    class="form-control"
+                                    maxlength="50"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="nombre">
+                                    Nombre del Producto
+                                    <span class="req">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="nombre"
+                                    class="form-control"
+                                    maxlength="150"
+                                    required>
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-row-2">
+
+                            <div class="form-group">
+                                <label class="form-label" for="categoria">
+                                    Categoría
+                                    <span class="req">*</span>
+                                </label>
+
+                                <select
+                                    id="categoria"
+                                    class="form-control"
+                                    required>
+
+                                    <option value="">
+                                        Seleccione una categoría
+                                    </option>
+
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="precio">
+                                    Precio de Venta Unitario
+                                    <span class="req">*</span>
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="precio"
+                                    class="form-control"
+                                    min="0.01"
+                                    step="0.01"
+                                    required>
+                            </div>
+
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label class="form-label" for="margenPorcentaje">
+                                    Margen de Ganancia
+                                    <span class="req">*</span>
+                                </label>
+                                <div class="margin-field">
+                                    <input type="number" id="margenPorcentaje" class="form-control"
+                                           min="0" max="100" step="0.01" value="45" required readonly>
+                                    <span class="margin-percent-suffix">%</span>
+                                </div>
+                                <small style="color:var(--text-muted)" id="ayudaMargen">
+                                    El costo se calcula con este margen. El valor inicial es 45%.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="costoUnitario">Costo Unitario Estimado</label>
+                                <input type="text" id="costoUnitario" class="form-control" readonly>
+                                <small style="color:var(--text-muted)">Se actualiza automáticamente según el precio y el margen.</small>
+                            </div>
+                        </div>
+
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label class="form-label" for="stockMinimo">
+                                    Stock Mínimo
+                                    <span class="req">*</span>
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="stockMinimo"
+                                    class="form-control"
+                                    min="0"
+                                    required>
+                                <small style="color:var(--text-muted)">Las existencias se actualizan mediante entradas, salidas y ajustes de inventario.</small>
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label class="form-label" for="estado">
+                                Estado
+                            </label>
+
+                            <select
+                                id="estado"
+                                class="form-control">
+
+                                <option value="1">
+                                    Activo
+                                </option>
+
+                                <option value="0">
+                                    Inactivo
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div id="mensaje"></div>
+
+
+                        <div class="d-flex justify-end gap-8 mt-20">
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                onclick="window.location.href='/productos.html'">
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="submit"
+                                id="btnGuardar"
+                                class="btn btn-primary">
+                                Guardar Producto
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+</div>
+
+    <script>
+
+        const parametros =
+            new URLSearchParams(window.location.search);
+
+        const idProducto =
+            parametros.get('id');
+
+        const modoEdicion =
+            idProducto !== null;
+
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            iniciarPagina
+        );
+
+
+        async function iniciarPagina() {
+
+            actualizarCostoEstimado();
+            document.getElementById('precio').addEventListener('input', actualizarCostoEstimado);
+            document.getElementById('margenPorcentaje').addEventListener('input', actualizarCostoEstimado);
+            document.addEventListener('sigipp:access-ready', event =>
+                configurarPermisoMargen(event.detail));
+            configurarPermisoMargen({
+                permisos: JSON.parse(document.body.dataset.userPermissions || '[]')
+            });
+            await cargarCategorias();
+
+            if (modoEdicion) {
+
+                document.getElementById('titulo')
+                    .textContent = 'Editar Producto';
+
+                document.getElementById('subtitulo')
+                    .textContent =
+                    'Modifique los datos del producto seleccionado.';
+
+                document.getElementById('btnGuardar')
+                    .textContent = 'Actualizar Producto';
+
+                await cargarProducto();
+            }
+        }
+
+        function actualizarCostoEstimado() {
+            const precio = Number(document.getElementById('precio').value);
+            const margen = Number(document.getElementById('margenPorcentaje').value);
+            document.getElementById('costoUnitario').value =
+                Number.isFinite(precio) && precio > 0 && Number.isFinite(margen)
+                    ? new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' })
+                        .format(precio * (1 - margen / 100))
+                    : '';
+        }
+
+        function configurarPermisoMargen(access) {
+            const autorizado = access.permisos.includes('Finance.ManageMargins');
+            const margen = document.getElementById('margenPorcentaje');
+            margen.readOnly = !autorizado;
+            document.getElementById('ayudaMargen').textContent = autorizado
+                ? 'El costo se recalcula automáticamente al cambiar precio o margen.'
+                : 'Solo los usuarios autorizados pueden modificar el margen.';
+        }
+
+        async function cargarCategorias() {
+
+            try {
+
+                const response =
+                    await fetch('/api/productos/categorias');
+
+
+                if (response.status === 401) {
+
+                    window.location.href =
+                        '/login.html';
+
+                    return;
+                }
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        'No fue posible cargar las categorías.'
+                    );
+                }
+
+
+                const categorias =
+                    await response.json();
+
+
+                const select =
+                    document.getElementById('categoria');
+
+
+                categorias.forEach(categoria => {
+
+                    const option =
+                        document.createElement('option');
+
+
+                    option.value =
+                        categoria.idCategoria;
+
+
+                    option.textContent =
+                        categoria.nombre;
+
+
+                    select.appendChild(option);
+
+                });
+
+            } catch (error) {
+
+                mostrarMensaje(
+                    error.message,
+                    false
+                );
+
+            }
+        }
+
+
+        async function cargarProducto() {
+
+            try {
+
+                const response =
+                    await fetch(
+                        `/api/productos/${idProducto}`
+                    );
+
+
+                if (response.status === 401) {
+
+                    window.location.href =
+                        '/login.html';
+
+                    return;
+                }
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        'Producto no encontrado.'
+                    );
+                }
+
+
+                const producto =
+                    await response.json();
+
+
+                document.getElementById('sku').value =
+                    producto.sku;
+
+
+                document.getElementById('nombre').value =
+                    producto.nombre;
+
+
+                document.getElementById('categoria').value =
+                    producto.idCategoria;
+
+
+                document.getElementById('precio').value =
+                    producto.precio;
+
+                document.getElementById('margenPorcentaje').value = producto.margenPorcentaje;
+                actualizarCostoEstimado();
+
+
+                document.getElementById('stockMinimo').value =
+                    producto.stockMinimo;
+
+
+                document.getElementById('estado').value =
+                    producto.estado;
+
+
+            } catch (error) {
+
+                mostrarMensaje(
+                    error.message,
+                    false
+                );
+
+            }
+        }
+
+
+        document
+            .getElementById('productoForm')
+            .addEventListener(
+                'submit',
+                guardarProducto
+            );
+
+
+        async function guardarProducto(event) {
+
+            event.preventDefault();
+
+
+            const producto = {
+
+                sku:
+                    document
+                        .getElementById('sku')
+                        .value
+                        .trim(),
+
+
+                nombre:
+                    document
+                        .getElementById('nombre')
+                        .value
+                        .trim(),
+
+
+                idCategoria:
+                    parseInt(
+                        document
+                            .getElementById('categoria')
+                            .value
+                    ),
+
+
+                precio:
+                    parseFloat(
+                        document
+                            .getElementById('precio')
+                            .value
+                    ),
+
+                margenPorcentaje:
+                    parseFloat(
+                        document
+                            .getElementById('margenPorcentaje')
+                            .value
+                    ),
+
+
+                stockMinimo:
+                    parseInt(
+                        document
+                            .getElementById('stockMinimo')
+                            .value
+                    ),
+
+
+                estado:
+                    parseInt(
+                        document
+                            .getElementById('estado')
+                            .value
+                    )
+            };
+
+
+            if (!validarProducto(producto))
+                return;
+
+
+            try {
+
+                const url =
+                    modoEdicion
+                        ? `/api/productos/${idProducto}`
+                        : '/api/productos';
+
+
+                const metodo =
+                    modoEdicion
+                        ? 'PUT'
+                        : 'POST';
+
+
+                const response =
+                    await fetch(
+                        url,
+                        {
+                            method: metodo,
+
+                            headers: {
+                                'Content-Type':
+                                    'application/json'
+                            },
+
+                            body:
+                                JSON.stringify(producto)
+                        }
+                    );
+
+
+                if (response.status === 401) {
+
+                    window.location.href =
+                        '/login.html';
+
+                    return;
+                }
+
+
+                const resultado =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    mostrarMensaje(
+                        resultado.message ??
+                        'No fue posible guardar el producto.',
+                        false
+                    );
+
+                    return;
+                }
+
+
+                mostrarMensaje(
+                    resultado.message,
+                    true
+                );
+
+
+                setTimeout(
+                    () => {
+
+                        window.location.href =
+                            '/productos.html';
+
+                    },
+                    1200
+                );
+
+
+            } catch (error) {
+
+                mostrarMensaje(
+                    'Error de comunicación con el servidor.',
+                    false
+                );
+
+            }
+        }
+
+
+        function validarProducto(producto) {
+
+            if (producto.sku === '') {
+
+                mostrarMensaje(
+                    'El código SKU es obligatorio.',
+                    false
+                );
+
+                return false;
+            }
+
+
+            if (producto.nombre === '') {
+
+                mostrarMensaje(
+                    'El nombre del producto es obligatorio.',
+                    false
+                );
+
+                return false;
+            }
+
+
+            if (
+                Number.isNaN(producto.idCategoria)
+            ) {
+
+                mostrarMensaje(
+                    'Seleccione una categoría.',
+                    false
+                );
+
+                return false;
+            }
+
+
+            if (
+                Number.isNaN(producto.precio) ||
+                producto.precio <= 0
+            ) {
+
+                mostrarMensaje(
+                    'El precio debe ser mayor a cero.',
+                    false
+                );
+
+                return false;
+            }
+
+            if (
+                Number.isNaN(producto.margenPorcentaje) ||
+                producto.margenPorcentaje < 0 ||
+                producto.margenPorcentaje > 100
+            ) {
+                mostrarMensaje(
+                    'El margen debe estar entre 0% y 100%.',
+                    false
+                );
+
+                return false;
+            }
+
+
+            if (
+                Number.isNaN(producto.stockMinimo) ||
+                producto.stockMinimo < 0
+            ) {
+
+                mostrarMensaje(
+                    'El stock mínimo no puede ser negativo.',
+                    false
+                );
+
+                return false;
+            }
+
+
+            return true;
+        }
+
+
+        function mostrarMensaje(
+            texto,
+            correcto
+        ) {
+
+            const mensaje =
+                document.getElementById('mensaje');
+
+
+            mensaje.textContent =
+                texto;
+
+
+            mensaje.style.color =
+                correcto
+                    ? 'var(--success)'
+                    : 'var(--danger)';
+
+            mensaje.style.marginTop = '12px';
+            mensaje.style.fontWeight = '500';
+
+        }
+
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+        });
+        document.getElementById('btnLogout').addEventListener('click', async event => {
+            event.preventDefault();
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } catch (error) {
+                console.error('No fue posible cerrar sesión.', error);
+            }
+            window.location.href = '/login.html';
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="login-page">
+    <div class="login-bg-pattern"></div>
+
+    <div class="login-card">
+        <!-- Logo -->
+        <div class="login-logo">
+            <div class="login-logo-icon">
+                <i class="fas fa-paw"></i>
+            </div>
+            <h1>SIGIPP</h1>
+            <div class="login-brand">Pink Poodle Boutique</div>
+            <div class="login-desc">Sistema Inteligente de Gestión de Inventarios</div>
+        </div>
+
+        <!-- Error de autenticación (oculto por defecto) -->
+        <div class="alert alert-danger" id="alertError" style="display:none">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>
+                <strong>Credenciales incorrectas.</strong> Verifique su usuario y contraseña.
+            </div>
+        </div>
+
+        <!-- Formulario -->
+        <form id="loginForm" novalidate>
+            <div class="form-group">
+                <label class="form-label" for="usuario">
+                    Usuario <span class="req">*</span>
+                </label>
+                <div class="input-icon-left">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="usuario" name="usuario" class="form-control"
+                           placeholder="Ingrese su nombre de usuario"
+                           autocomplete="username">
+                </div>
+                <div class="form-error" id="errUsuario" style="display:none">
+                    <i class="fas fa-circle-exclamation"></i> El usuario es obligatorio.
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 22px;">
+                <label class="form-label" for="password">
+                    Contraseña <span class="req">*</span>
+                </label>
+                <div style="position:relative;">
+                    <div class="input-icon-left">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="Ingrese su contraseña"
+                               style="padding-right: 42px;"
+                               autocomplete="current-password">
+                    </div>
+                    <button type="button" id="togglePass"
+                            style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:14px;">
+                        <i class="fas fa-eye" id="passIcon"></i>
+                    </button>
+                </div>
+                <div class="form-error" id="errPass" style="display:none">
+                    <i class="fas fa-circle-exclamation"></i> La contraseña es obligatoria.
+                </div>
+            </div>
+
+            <button type="submit" class="login-btn" id="loginBtn">
+                <i class="fas fa-right-to-bracket"></i>
+                Ingresar al Sistema
+            </button>
+        </form>
+
+        <!-- Footer de seguridad -->
+        <div class="login-footer">
+            <i class="fas fa-shield-halved" style="color:var(--success)"></i>
+            Sesión protegida mediante autenticación segura<br>
+            <span style="display:block; margin-top:6px;">
+                Las contraseñas se almacenan con hashing BCrypt/PBKDF2.
+            </span>
+            <span style="display:block; margin-top:4px;">
+                ¿Problemas de acceso? Contacte al administrador del sistema.
+            </span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle visibilidad contraseña
+    document.getElementById('togglePass').addEventListener('click', function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('password');
+        const ico = document.getElementById('passIcon');
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            ico.className = 'fas fa-eye-slash';
+        } else {
+            inp.type = 'password';
+            ico.className = 'fas fa-eye';
+        }
+    });
+
+    // Manejo de login con API
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const usuario = document.getElementById('usuario').value.trim();
+        const pass = document.getElementById('password').value.trim();
+        let valid = true;
+
+        document.getElementById('errUsuario').style.display = 'none';
+        document.getElementById('errPass').style.display = 'none';
+        document.getElementById('alertError').style.display = 'none';
+
+        if (!usuario) {
+            document.getElementById('errUsuario').style.display = 'flex';
+            document.getElementById('usuario').classList.add('is-invalid');
+            valid = false;
+        } else {
+            document.getElementById('usuario').classList.remove('is-invalid');
+        }
+
+        if (!pass) {
+            document.getElementById('errPass').style.display = 'flex';
+            document.getElementById('password').classList.add('is-invalid');
+            valid = false;
+        } else {
+            document.getElementById('password').classList.remove('is-invalid');
+        }
+
+        if (!valid) return;
+
+        // Deshabilitar el botón mientras se valida el acceso
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ usuario, password: pass })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                window.location.href = data.redirectUrl || '/Dashboard';
+            } else {
+                document.getElementById('alertError').style.display = 'flex';
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('alertError').style.display = 'flex';
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    // Limpiar errores
+    document.getElementById('usuario').addEventListener('input', function () {
+        this.classList.remove('is-invalid');
+        document.getElementById('errUsuario').style.display = 'none';
+    });
+    document.getElementById('password').addEventListener('input', function () {
+        this.classList.remove('is-invalid');
+        document.getElementById('errPass').style.display = 'none';
+    });
+
+</script>
+</body>
+</html>

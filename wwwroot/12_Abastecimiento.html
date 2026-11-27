@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compras y proveedores | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display:none !important; }
+        .purchase-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(310px,.8fr); gap:18px; align-items:start; }
+        .purchase-line { display:grid; grid-template-columns:minmax(150px,2fr) 100px 140px 38px; gap:8px; align-items:end; margin-bottom:10px; }
+        .purchase-order { padding:16px; border-bottom:1px solid var(--border-color); }
+        .purchase-order:last-child { border-bottom:0; }
+        .purchase-order-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; }
+        .purchase-line-item { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--border-color); font-size:12px; }
+        .receive-row { display:grid; grid-template-columns:1fr 100px; gap:8px; align-items:center; margin:8px 0; }
+        @media(max-width:900px) { .purchase-grid { grid-template-columns:1fr; } }
+        @media(max-width:600px) { .purchase-line,.purchase-line-item { grid-template-columns:1fr 1fr; } }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-paw"></i></div><div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Inventario <span class="crumb-sep">/</span> <span class="current">Compras y proveedores</span></div>
+            <div class="topnav-actions"><div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div></div></div>
+        </nav>
+        <main class="page-content">
+            <div class="page-header"><div><h1 class="page-title">Compras y proveedores</h1><p class="page-subtitle">Crea órdenes sencillas y recibe productos total o parcialmente. El stock solo cambia al registrar una recepción.</p></div></div>
+            <div class="alert alert-info"><i class="fas fa-circle-info"></i><div>El costo de compra se guarda en cada línea de la orden y no cambia el precio de venta ni el margen del catálogo.</div></div>
+            <div class="alert alert-danger" id="error" role="alert" hidden></div>
+            <div class="alert alert-success" id="exito" role="status" hidden></div>
+            <div class="purchase-grid">
+                <section class="card">
+                    <div class="card-header"><h2 class="card-title"><i class="fas fa-file-circle-plus"></i> Nueva orden de compra</h2></div>
+                    <form id="formOrden" class="card-body">
+                        <div class="form-group"><label class="form-label" for="proveedorOrden">Proveedor <span class="req">*</span></label><select class="form-control" id="proveedorOrden" required><option value="">Seleccione un proveedor activo</option></select></div>
+                        <div class="form-group"><label class="form-label" for="observaciones">Observaciones</label><input class="form-control" id="observaciones" maxlength="250" placeholder="Referencia o nota del pedido"></div>
+                        <div class="d-flex align-center justify-between mb-8"><strong>Productos solicitados</strong><button class="btn btn-sm btn-secondary" id="btnAgregarLinea" type="button"><i class="fas fa-plus"></i> Agregar producto</button></div>
+                        <div id="lineasOrden"></div>
+                        <div class="d-flex gap-8 justify-end mt-12"><button class="btn btn-primary" type="submit" id="btnCrearOrden"><i class="fas fa-floppy-disk"></i> Crear orden</button></div>
+                    </form>
+                </section>
+                <section class="card">
+                    <div class="card-header"><h2 class="card-title"><i class="fas fa-truck"></i> Proveedores</h2></div>
+                    <form id="formProveedor" class="card-body">
+                        <input type="hidden" id="idProveedor">
+                        <div class="form-group"><label class="form-label" for="nombreProveedor">Nombre <span class="req">*</span></label><input class="form-control" id="nombreProveedor" maxlength="150" required></div>
+                        <div class="form-group"><label class="form-label" for="telefonoProveedor">Teléfono</label><input class="form-control" id="telefonoProveedor" maxlength="30"></div>
+                        <div class="form-group"><label class="form-label" for="emailProveedor">Correo</label><input class="form-control" id="emailProveedor" type="email" maxlength="150"></div>
+                        <div class="form-group" id="estadoProveedorGroup" hidden><label class="form-label" for="estadoProveedor">Estado</label><select class="form-control" id="estadoProveedor"><option value="1">Activo</option><option value="0">Inactivo</option></select></div>
+                        <div class="d-flex gap-8"><button class="btn btn-primary" type="submit" id="btnGuardarProveedor">Guardar proveedor</button><button class="btn btn-secondary" type="button" id="btnCancelarProveedor" hidden>Cancelar</button></div>
+                    </form>
+                    <div class="table-responsive"><table class="data-table"><thead><tr><th>Proveedor</th><th>Contacto</th><th>Estado</th><th></th></tr></thead><tbody id="tablaProveedores"><tr><td colspan="4">Cargando proveedores…</td></tr></tbody></table></div>
+                </section>
+            </div>
+            <section class="card mt-16">
+                <div class="card-header"><h2 class="card-title"><i class="fas fa-triangle-exclamation"></i> Reabastecimiento sugerido</h2><span class="table-info">Productos en o bajo mínimo</span></div>
+                <div class="table-responsive"><table class="data-table"><thead><tr><th>Producto</th><th>Existencia</th><th>Mínimo</th><th>Cantidad sugerida</th><th></th></tr></thead><tbody id="tablaSugerencias"><tr><td colspan="5">Cargando sugerencias…</td></tr></tbody></table></div>
+                <div class="card-body text-muted fs-12">La sugerencia calcula lo necesario para llegar al mínimo + 1 unidad. El costo unitario se toma automáticamente del precio actual del catálogo.</div>
+            </section>
+            <section class="card mt-16">
+                <div class="card-header"><h2 class="card-title"><i class="fas fa-clipboard-list"></i> Órdenes de compra</h2><span class="table-info" id="infoOrdenes"></span></div>
+                <div id="listaOrdenes"><div class="card-body text-muted">Cargando órdenes…</div></div>
+            </section>
+        </main>
+    </div>
+</div>
+<template id="plantillaLinea">
+    <div class="purchase-line">
+        <div class="form-group"><label class="form-label">Producto</label><select class="form-control linea-producto" required><option value="">Seleccione</option></select></div>
+        <div class="form-group"><label class="form-label">Cantidad</label><input class="form-control linea-cantidad" type="number" min="1" step="1" value="1" required></div>
+        <div class="form-group"><label class="form-label">Costo unitario (precio del catálogo)</label><input class="form-control linea-costo" type="number" min="0" step="0.01" readonly required></div>
+        <button class="btn btn-sm btn-warning linea-eliminar" type="button" title="Quitar producto"><i class="fas fa-trash"></i></button>
+    </div>
+</template>
+<script>
+(() => {
+    let proveedores = [];
+    let productos = [];
+    const lineas = document.getElementById('lineasOrden');
+    const formatoDinero = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
+
+    async function request(url, options = {}) {
+        const response = await fetch(url, options);
+        const text = await response.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; }
+        catch { throw new Error(`El endpoint ${url} respondió contenido no JSON (HTTP ${response.status}).`); }
+        if (response.status === 401) {
+            window.location.assign('/login.html');
+            throw new Error('La sesión expiró.');
+        }
+        if (!response.ok) throw new Error(data.message || `Solicitud fallida (HTTP ${response.status}).`);
+        return data;
+    }
+
+    function mensaje(tipo, texto) {
+        const el = document.getElementById(tipo);
+        el.textContent = texto;
+        el.hidden = false;
+        document.getElementById(tipo === 'error' ? 'exito' : 'error').hidden = true;
+    }
+
+    function crearLinea(idProducto = '', cantidadSugerida = 1) {
+        const linea = document.getElementById('plantillaLinea').content.firstElementChild.cloneNode(true);
+        const select = linea.querySelector('.linea-producto');
+        productos.filter(producto => producto.estado === 1).forEach(producto => {
+            select.add(new Option(`${producto.sku} · ${producto.nombre}`, producto.idProducto));
+        });
+        const costo = linea.querySelector('.linea-costo');
+        const actualizarCosto = () => {
+            const producto = productos.find(item => String(item.idProducto) === select.value);
+            costo.value = producto && Number.isFinite(Number(producto.precio))
+                ? Number(producto.precio).toFixed(2)
+                : '';
+        };
+        select.addEventListener('change', actualizarCosto);
+        if (idProducto) select.value = String(idProducto);
+        actualizarCosto();
+        linea.querySelector('.linea-cantidad').value = cantidadSugerida;
+        linea.querySelector('.linea-eliminar').addEventListener('click', () => linea.remove());
+        lineas.append(linea);
+    }
+
+    function renderizarSugerencias() {
+        const body = document.getElementById('tablaSugerencias');
+        body.replaceChildren();
+        const sugerencias = productos.filter(producto =>
+            producto.estado === 1 && producto.stockActual <= producto.stockMinimo);
+        sugerencias.forEach(producto => {
+            const row = body.insertRow();
+            row.insertCell().textContent = `${producto.sku} · ${producto.nombre}`;
+            row.insertCell().textContent = producto.stockActual;
+            row.insertCell().textContent = producto.stockMinimo;
+            const cantidad = Math.max(1, producto.stockMinimo + 1 - producto.stockActual);
+            row.insertCell().textContent = cantidad;
+            const action = row.insertCell();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-secondary';
+            button.textContent = 'Agregar a orden';
+            button.addEventListener('click', () => crearLinea(producto.idProducto, cantidad));
+            action.append(button);
+        });
+        if (!sugerencias.length)
+            body.innerHTML = '<tr><td colspan="5">No hay productos en o bajo su stock mínimo.</td></tr>';
+    }
+
+    function renderizarProveedores() {
+        const select = document.getElementById('proveedorOrden');
+        select.replaceChildren(new Option('Seleccione un proveedor activo', ''));
+        proveedores.filter(proveedor => proveedor.estado === 1).forEach(proveedor =>
+            select.add(new Option(proveedor.nombre, proveedor.idProveedor)));
+
+        const body = document.getElementById('tablaProveedores');
+        body.replaceChildren();
+        proveedores.forEach(proveedor => {
+            const row = body.insertRow();
+            const name = row.insertCell();
+            const strong = document.createElement('strong');
+            strong.textContent = proveedor.nombre;
+            name.append(strong);
+            row.insertCell().textContent = [proveedor.telefono, proveedor.email].filter(Boolean).join(' · ') || '—';
+            row.insertCell().textContent = proveedor.estado === 1 ? 'Activo' : 'Inactivo';
+            const action = row.insertCell();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-secondary';
+            button.innerHTML = '<i class="fas fa-pen"></i>';
+            button.title = 'Editar proveedor';
+            button.addEventListener('click', () => editarProveedor(proveedor));
+            action.append(button);
+        });
+        if (!proveedores.length) body.innerHTML = '<tr><td colspan="4">No hay proveedores registrados.</td></tr>';
+    }
+
+    function editarProveedor(proveedor) {
+        document.getElementById('idProveedor').value = proveedor.idProveedor;
+        document.getElementById('nombreProveedor').value = proveedor.nombre;
+        document.getElementById('telefonoProveedor').value = proveedor.telefono || '';
+        document.getElementById('emailProveedor').value = proveedor.email || '';
+        document.getElementById('estadoProveedor').value = proveedor.estado;
+        document.getElementById('estadoProveedorGroup').hidden = false;
+        document.getElementById('btnGuardarProveedor').textContent = 'Actualizar proveedor';
+        document.getElementById('btnCancelarProveedor').hidden = false;
+    }
+
+    function limpiarProveedor() {
+        document.getElementById('formProveedor').reset();
+        document.getElementById('idProveedor').value = '';
+        document.getElementById('estadoProveedorGroup').hidden = true;
+        document.getElementById('btnGuardarProveedor').textContent = 'Guardar proveedor';
+        document.getElementById('btnCancelarProveedor').hidden = true;
+    }
+
+    function renderizarOrdenes(ordenes) {
+        const contenedor = document.getElementById('listaOrdenes');
+        contenedor.replaceChildren();
+        document.getElementById('infoOrdenes').textContent = `${ordenes.length} orden(es)`;
+        if (!ordenes.length) {
+            contenedor.innerHTML = '<div class="card-body text-muted">Aún no hay órdenes de compra.</div>';
+            return;
+        }
+
+        ordenes.forEach(orden => {
+            const articulo = document.createElement('article');
+            articulo.className = 'purchase-order';
+            const cabecera = document.createElement('div');
+            cabecera.className = 'purchase-order-head';
+            const titulo = document.createElement('div');
+            const strong = document.createElement('strong');
+            strong.textContent = `Orden #${orden.idOrdenCompra} · ${orden.proveedor}`;
+            const detalles = document.createElement('div');
+            detalles.className = 'text-muted fs-12';
+            detalles.textContent = `${new Date(orden.fechaCreacion).toLocaleString('es-CR')} · ${orden.estado}${orden.observaciones ? ` · ${orden.observaciones}` : ''}`;
+            titulo.append(strong, detalles);
+            cabecera.append(titulo);
+            articulo.append(cabecera);
+
+            orden.lineas.forEach(linea => {
+                const fila = document.createElement('div');
+                fila.className = 'purchase-line-item';
+                const producto = document.createElement('strong');
+                producto.textContent = `${linea.sku} · ${linea.producto}`;
+                const solicitadas = document.createElement('span');
+                solicitadas.textContent = `Solicitadas: ${linea.cantidadSolicitada}`;
+                const recibidas = document.createElement('span');
+                recibidas.textContent = `Recibidas: ${linea.cantidadRecibida}`;
+                const costo = document.createElement('span');
+                costo.textContent = formatoDinero.format(linea.costoUnitario);
+                fila.append(producto, solicitadas, recibidas, costo);
+                articulo.append(fila);
+            });
+
+            if (orden.estado === 'Pendiente' || orden.estado === 'Parcial') {
+                const recepcion = document.createElement('form');
+                recepcion.className = 'mt-12';
+                const campos = document.createElement('div');
+                orden.lineas.filter(linea => linea.cantidadRecibida < linea.cantidadSolicitada).forEach(linea => {
+                    const fila = document.createElement('label');
+                    fila.className = 'receive-row';
+                    const texto = document.createElement('span');
+                    texto.textContent = `${linea.producto} · pendiente ${linea.cantidadSolicitada - linea.cantidadRecibida}`;
+                    const cantidad = document.createElement('input');
+                    cantidad.className = 'form-control';
+                    cantidad.type = 'number';
+                    cantidad.min = '0';
+                    cantidad.max = String(linea.cantidadSolicitada - linea.cantidadRecibida);
+                    cantidad.step = '1';
+                    cantidad.value = '0';
+                    cantidad.dataset.linea = linea.idDetalleOrdenCompra;
+                    fila.append(texto, cantidad);
+                    campos.append(fila);
+                });
+                const guardar = document.createElement('button');
+                guardar.className = 'btn btn-sm btn-success mt-8';
+                guardar.type = 'submit';
+                guardar.innerHTML = '<i class="fas fa-boxes-stacked"></i> Registrar recepción';
+                recepcion.append(campos, guardar);
+                recepcion.addEventListener('submit', event => registrarRecepcion(event, orden.idOrdenCompra, recepcion));
+                articulo.append(recepcion);
+            }
+            contenedor.append(articulo);
+        });
+    }
+
+    async function cargarOrdenes() {
+        renderizarOrdenes(await request('/api/inventario/compras'));
+    }
+
+    async function registrarRecepcion(event, id, form) {
+        event.preventDefault();
+        const lineasRecibidas = [...form.querySelectorAll('input[data-linea]')]
+            .map(input => ({ idDetalleOrdenCompra: Number(input.dataset.linea), cantidad: Number(input.value) }))
+            .filter(linea => linea.cantidad > 0);
+        if (!lineasRecibidas.length) {
+            mensaje('error', 'Indica la cantidad recibida en al menos una línea.');
+            return;
+        }
+        try {
+            const resultado = await request(`/api/inventario/compras/${id}/recepciones`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lineas: lineasRecibidas })
+            });
+            mensaje('exito', resultado.message);
+            await cargarOrdenes();
+        } catch (error) { mensaje('error', error.message); }
+    }
+
+    document.getElementById('formOrden').addEventListener('submit', async event => {
+        event.preventDefault();
+        const lineasOrden = [...lineas.querySelectorAll('.purchase-line')].map(linea => ({
+            idProducto: Number(linea.querySelector('.linea-producto').value),
+            cantidadSolicitada: Number(linea.querySelector('.linea-cantidad').value)
+        }));
+        if (!lineasOrden.length || lineasOrden.some(linea =>
+            !linea.idProducto || linea.cantidadSolicitada < 1)) {
+            mensaje('error', 'Agrega productos y revisa las cantidades solicitadas.');
+            return;
+        }
+        const boton = document.getElementById('btnCrearOrden');
+        boton.disabled = true;
+        try {
+            const result = await request('/api/inventario/compras', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    idProveedor: Number(document.getElementById('proveedorOrden').value),
+                    observaciones: document.getElementById('observaciones').value.trim() || null,
+                    lineas: lineasOrden
+                })
+            });
+            mensaje('exito', `${result.message} Número: ${result.idOrdenCompra}.`);
+            event.target.reset();
+            lineas.replaceChildren();
+            crearLinea();
+            await cargarOrdenes();
+        } catch (error) { mensaje('error', error.message); }
+        finally { boton.disabled = false; }
+    });
+
+    document.getElementById('formProveedor').addEventListener('submit', async event => {
+        event.preventDefault();
+        const id = document.getElementById('idProveedor').value;
+        const payload = {
+            nombre: document.getElementById('nombreProveedor').value.trim(),
+            telefono: document.getElementById('telefonoProveedor').value.trim() || null,
+            email: document.getElementById('emailProveedor').value.trim() || null,
+            estado: Number(document.getElementById('estadoProveedor').value || 1)
+        };
+        try {
+            const result = await request(id ? `/api/inventario/proveedores/${id}` : '/api/inventario/proveedores', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            mensaje('exito', result.message);
+            limpiarProveedor();
+            await cargarProveedores();
+        } catch (error) { mensaje('error', error.message); }
+    });
+
+    async function cargarProveedores() {
+        proveedores = await request('/api/inventario/proveedores/administrar');
+        renderizarProveedores();
+    }
+
+    async function iniciar() {
+        const [listaProductos, usuario] = await Promise.all([
+            request('/api/productos'),
+            request('/api/auth/user')
+        ]);
+        productos = listaProductos;
+        renderizarSugerencias();
+        document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+        document.getElementById('userRole').textContent = usuario.rol || '';
+        document.getElementById('userAvatar').textContent =
+            (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        crearLinea();
+        await Promise.all([cargarProveedores(), cargarOrdenes()]);
+    }
+
+    document.getElementById('btnAgregarLinea').addEventListener('click', crearLinea);
+    document.getElementById('btnCancelarProveedor').addEventListener('click', limpiarProveedor);
+    document.getElementById('sidebarToggle').addEventListener('click', () =>
+        document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        try { await fetch('/api/auth/logout', { method: 'POST' }); }
+        finally { window.location.assign('/login.html'); }
+    });
+    iniciar().catch(error => mensaje('error', error.message));
+})();
+</script>
+</body>
+</html>

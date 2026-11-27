@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar Salida | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-paw"></i></div>
+            <div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item active"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">
+                Inventario <span class="crumb-sep">/</span>
+                <a href="/05_Inventario_Movimientos.html">Movimientos</a>
+                <span class="crumb-sep">/</span>
+                <span class="current">Registrar Salida</span>
+            </div>
+            <div class="topnav-actions">
+                <div class="user-menu">
+                    <div class="user-avatar" id="userAvatar">--</div>
+                    <div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="page-content">
+            <div class="page-header">
+                <div>
+                    <div class="page-title">
+                        <span style="color:var(--danger)"><i class="fas fa-arrow-up-from-line"></i></span>
+                        Registrar Salida de Inventario
+                    </div>
+                    <div class="page-subtitle">Registro de salidas por ventas, servicios o mermas — HU-04 (Control de stock en tiempo real)</div>
+                </div>
+                <a href="/05_Inventario_Movimientos.html" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+            </div>
+
+            <!-- Éxito -->
+            <div class="alert alert-success" id="alertExito" style="display:none">
+                <i class="fas fa-circle-check"></i>
+                <div><strong>¡Salida registrada correctamente!</strong> El stock ha sido debitado en tiempo real.
+                    <a href="/05_Inventario_Movimientos.html" style="color:var(--success);text-decoration:underline;margin-left:8px">Ver historial →</a></div>
+            </div>
+
+            <!-- Bloqueo por stock insuficiente — HU-04 criterio 2 -->
+            <div class="alert alert-danger" id="alertInsuficiente" style="display:none">
+                <i class="fas fa-ban"></i>
+                <div>
+                    <strong>Inventario insuficiente.</strong>
+                    La cantidad solicitada (<strong id="cantSolicitada"></strong>) supera el stock disponible
+                    (<strong id="stockDisponibleErr"></strong>). Operación bloqueada — HU-04, criterio 2.
+                </div>
+            </div>
+
+            <div class="grid-2" style="gap:24px;align-items:start">
+                <div style="display:flex;flex-direction:column;gap:20px">
+
+                    <!-- Producto -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-box"></i> Producto a Retirar</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label class="form-label" for="productoSel">Producto <span class="req">*</span></label>
+                                <select id="productoSel" class="form-control" onchange="cargarProducto()">
+                                    <option value="">— Seleccione un producto —</option>
+                                </select>
+                                <div class="form-error" id="errProducto" style="display:none"><i class="fas fa-circle-exclamation"></i> Seleccione un producto.</div>
+                            </div>
+
+                            <!-- Info producto seleccionado -->
+                            <div id="infoProducto" style="display:none">
+                                <div class="info-box mb-12">
+                                    <i class="fas fa-info-circle"></i>
+                                    <div>
+                                        SKU: <strong id="infSku"></strong> &nbsp;|&nbsp;
+                                        Stock disponible: <strong id="infStock"></strong> &nbsp;|&nbsp;
+                                        Stock mínimo: <strong id="infMin"></strong>
+                                    </div>
+                                </div>
+                                <!-- Alerta stock agotado -->
+                                <div id="alertaAgotado" class="alert alert-danger" style="display:none;margin-bottom:12px">
+                                    <i class="fas fa-ban"></i>
+                                    <div><strong>Producto agotado.</strong> No hay unidades disponibles para registrar una salida.</div>
+                                </div>
+                                <!-- Alerta stock bajo mínimo -->
+                                <div id="alertaBajoMin" class="alert-strip warning" style="display:none;margin-bottom:12px">
+                                    <i class="fas fa-triangle-exclamation"></i>
+                                    Stock actual <strong>por debajo del mínimo</strong>. Considere reabastecerse antes de continuar.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detalles -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-clipboard-list"></i> Detalles de la Salida</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="cantidad">Cantidad a Retirar <span class="req">*</span></label>
+                                    <input type="number" id="cantidad" class="form-control"
+                                           placeholder="0" min="1" step="1" oninput="actualizarPreview()">
+                                    <div class="form-error" id="errCantidad" style="display:none">
+                                        <i class="fas fa-circle-exclamation"></i> Ingrese una cantidad válida mayor a cero.
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="fechaSalida">Fecha <span class="req">*</span></label>
+                                    <input type="date" id="fechaSalida" class="form-control">
+                                </div>
+                            </div>
+
+                            <!-- Motivo obligatorio — HU-04 criterio: motivo justificado -->
+                            <div class="form-group">
+                                <label class="form-label" for="motivo">Motivo de Salida <span class="req">*</span></label>
+                                <select id="motivo" class="form-control">
+                                    <option value="">— Seleccione el motivo —</option>
+                                    <option value="venta">Venta en Tienda</option>
+                                    <option value="servicio">Servicio Estético / Grooming</option>
+                                    <option value="merma">Merma / Producto Dañado</option>
+                                    <option value="ajuste">Ajuste Manual de Inventario</option>
+                                    <option value="devolucion">Devolución a Proveedor</option>
+                                    <option value="muestra">Muestra / Uso Interno</option>
+                                </select>
+                                <div class="form-error" id="errMotivo" style="display:none">
+                                    <i class="fas fa-circle-exclamation"></i> Seleccione un motivo justificado (obligatorio).
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:0">
+                                <label class="form-label" for="notas">Observaciones</label>
+                                <textarea id="notas" class="form-control" rows="3"
+                                          placeholder="Número de comprobante de venta, nombre del cliente, descripción de la merma…"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen -->
+                <div style="display:flex;flex-direction:column;gap:20px">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-calculator"></i> Resumen de la Salida</div>
+                        </div>
+                        <div class="card-body">
+                            <div id="resumenVacio" class="empty-state" style="padding:30px 10px">
+                                <i class="fas fa-box-open"></i>
+                                <p>Seleccione un producto e ingrese la cantidad para ver el resumen.</p>
+                            </div>
+                            <div id="resumenContenido" style="display:none">
+                                <div style="display:flex;flex-direction:column;gap:12px">
+                                    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-color)">
+                                        <span class="text-muted">Stock disponible</span>
+                                        <strong id="resStockActual">—</strong>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-color)">
+                                        <span class="text-muted">Cantidad a retirar</span>
+                                        <strong class="text-danger" id="resCantidad">—</strong>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;padding:10px 0">
+                                        <span class="text-muted">Stock resultante</span>
+                                        <strong id="resNuevoStock" style="font-size:18px">—</strong>
+                                    </div>
+                                </div>
+                                <div id="alertaResultado" class="mt-12"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-8 justify-end">
+                        <a href="/05_Inventario_Movimientos.html" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-xmark"></i> Cancelar
+                        </a>
+                        <button class="btn btn-danger btn-lg" onclick="registrarSalida()">
+                            <i class="fas fa-arrow-up-from-line"></i> Registrar Salida
+                        </button>
+                    </div>
+
+                    <div class="info-box">
+                        <i class="fas fa-shield-halved"></i>
+                        <div class="fs-12 text-muted">
+                            Toda salida queda registrada de forma <strong>inmutable</strong> en la Bitácora de Auditoría con usuario, hora e IP — HU-02.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+
+<script>
+const hoyLocal = new Date();
+document.getElementById('fechaSalida').value =
+    new Date(hoyLocal.getTime() - hoyLocal.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+async function cargarProductos() {
+    try {
+        const response = await fetch('/api/productos');
+        if (response.status === 401) { window.location.href = '/login.html'; return; }
+        if (!response.ok) throw new Error(`Error cargando productos: HTTP ${response.status}.`);
+        const productos = await response.json();
+        if (!Array.isArray(productos))
+            throw new Error('El servidor devolvió una lista de productos inválida.');
+        const sel = document.getElementById('productoSel');
+        productos.filter(p => p.estado === 1).forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.idProducto;
+            o.dataset.stock = p.stockActual;
+            o.dataset.min = p.stockMinimo;
+            o.dataset.sku = p.sku;
+            o.textContent = `${p.nombre} (Stock: ${p.stockActual})`;
+            sel.appendChild(o);
+        });
+    } catch (error) {
+        console.error('No fue posible cargar los productos.', error);
+        alert(error instanceof Error ? error.message : 'No fue posible cargar los productos.');
+    }
+}
+
+function cargarProducto() {
+    const sel = document.getElementById('productoSel');
+    const opt = sel.options[sel.selectedIndex];
+    const info = document.getElementById('infoProducto');
+    if (!sel.value) { info.style.display = 'none'; resetResumen(); return; }
+
+    const stock = parseInt(opt.dataset.stock);
+    const min = parseInt(opt.dataset.min);
+    document.getElementById('infSku').textContent = opt.dataset.sku;
+    document.getElementById('infStock').textContent = stock;
+    document.getElementById('infMin').textContent = min;
+    info.style.display = 'block';
+    document.getElementById('alertaAgotado').style.display = stock === 0 ? 'flex' : 'none';
+    document.getElementById('alertaBajoMin').style.display = stock > 0 && stock <= min ? 'flex' : 'none';
+    actualizarPreview();
+}
+
+function actualizarPreview() {
+    const sel = document.getElementById('productoSel');
+    if (!sel.value) { resetResumen(); return; }
+    const opt = sel.options[sel.selectedIndex];
+    const stockAct = parseInt(opt.dataset.stock);
+    const min = parseInt(opt.dataset.min);
+    const cant = parseInt(document.getElementById('cantidad').value) || 0;
+    if (cant <= 0) { resetResumen(); return; }
+
+    const nuevo = stockAct - cant;
+    document.getElementById('resumenVacio').style.display = 'none';
+    document.getElementById('resumenContenido').style.display = 'block';
+    document.getElementById('resStockActual').textContent = stockAct;
+    document.getElementById('resCantidad').textContent = '-' + cant;
+    document.getElementById('resNuevoStock').textContent = nuevo >= 0 ? nuevo : 'N/A';
+    document.getElementById('resNuevoStock').style.color = nuevo < 0 ? 'var(--danger)' : nuevo <= min ? 'var(--warning)' : 'var(--success)';
+
+    const a = document.getElementById('alertaResultado');
+    if (cant > stockAct) a.innerHTML = `<div class="alert alert-danger" style="margin:0"><i class="fas fa-ban"></i><div><strong>Operación no permitida.</strong> Stock insuficiente. Solo hay ${stockAct} unidades disponibles.</div></div>`;
+    else if (nuevo === 0) a.innerHTML = '<div class="alert alert-danger" style="margin:0"><i class="fas fa-triangle-exclamation"></i><div>Esta salida <strong>agotará</strong> el producto completamente.</div></div>';
+    else if (nuevo <= min) a.innerHTML = `<div class="alert alert-warning" style="margin:0"><i class="fas fa-triangle-exclamation"></i><div>El stock resultante quedará por debajo del mínimo (${min}).</div></div>`;
+    else a.innerHTML = `<div class="alert alert-success" style="margin:0"><i class="fas fa-circle-check"></i><div>Stock resultante (<strong>${nuevo}</strong>) dentro del rango aceptable.</div></div>`;
+}
+
+function resetResumen() {
+    document.getElementById('resumenContenido').style.display = 'none';
+    document.getElementById('resumenVacio').style.display = 'block';
+}
+
+async function leerRespuestaApi(response) {
+    const texto = await response.text();
+    try {
+        return texto ? JSON.parse(texto) : {};
+    } catch {
+        const detalle = texto.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+        throw new Error(`Respuesta inesperada del servidor (HTTP ${response.status}). ${detalle}`);
+    }
+}
+
+async function registrarSalida() {
+    ['errProducto','errCantidad','errMotivo'].forEach(id => document.getElementById(id).style.display = 'none');
+    document.getElementById('alertInsuficiente').style.display = 'none';
+
+    const sel = document.getElementById('productoSel');
+    const idProducto = parseInt(sel.value);
+    const cantidad = parseInt(document.getElementById('cantidad').value);
+    const motivoSel = document.getElementById('motivo');
+    const motivoValor = motivoSel.value;
+    const notas = document.getElementById('notas').value.trim();
+    const fecha = document.getElementById('fechaSalida').value;
+    let valid = true;
+
+    if (!idProducto) { document.getElementById('errProducto').style.display = 'flex'; valid = false; }
+    if (!cantidad || cantidad <= 0) { document.getElementById('errCantidad').style.display = 'flex'; valid = false; }
+    if (!motivoValor) { document.getElementById('errMotivo').style.display = 'flex'; valid = false; }
+    if (!valid) return;
+
+    const opt = sel.options[sel.selectedIndex];
+    const stock = parseInt(opt.dataset.stock);
+    if (cantidad > stock) {
+        document.getElementById('cantSolicitada').textContent = cantidad;
+        document.getElementById('stockDisponibleErr').textContent = stock;
+        document.getElementById('alertInsuficiente').style.display = 'flex';
+        return;
+    }
+
+    const motivoTexto = motivoSel.options[motivoSel.selectedIndex].textContent;
+    const motivo = notas ? `${motivoTexto}. ${notas}` : motivoTexto;
+    try {
+        const response = await fetch('/api/inventario/salida', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idProducto, cantidad, motivo, fecha: fecha ? fecha + 'T12:00:00' : null })
+        });
+
+        if (response.status === 401) { window.location.href = '/login.html'; return; }
+        const data = await leerRespuestaApi(response);
+        if (!response.ok) {
+            if ((data.message || '').toLowerCase().includes('insuficiente')) {
+                document.getElementById('cantSolicitada').textContent = cantidad;
+                document.getElementById('stockDisponibleErr').textContent = data.stockResultante;
+                document.getElementById('alertInsuficiente').style.display = 'flex';
+            } else alert(data.message || 'No fue posible registrar la salida.');
+            return;
+        }
+
+        if (typeof BroadcastChannel !== 'undefined') {
+            const canalFinanzas = new BroadcastChannel('sigipp-finanzas');
+            canalFinanzas.postMessage({ tipo: 'salida-registrada' });
+            canalFinanzas.close();
+        }
+        document.getElementById('alertExito').style.display = 'flex';
+        setTimeout(() => window.location.href = '/05_Inventario_Movimientos.html', 1500);
+    } catch (error) {
+        console.error('Error al registrar la salida.', error);
+        alert(`No se pudo completar la conexión con el servidor. La salida no fue confirmada. ${error instanceof Error ? error.message : ''}`);
+    }
+}
+
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+});
+document.getElementById('btnLogout').addEventListener('click', async event => {
+    event.preventDefault();
+    try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (error) {
+        console.error('No fue posible cerrar sesión.', error);
+    }
+    window.location.href = '/login.html';
+});
+async function cargarUsuario() {
+    const response = await fetch('/api/auth/user');
+    if (response.status === 401) { window.location.href = '/login.html'; return; }
+    if (!response.ok) throw new Error('No fue posible validar la sesión.');
+    const usuario = await response.json();
+    document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+    document.getElementById('userRole').textContent = usuario.rol || '';
+    document.getElementById('userAvatar').textContent =
+        (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+}
+cargarUsuario().catch(error => console.error(error));
+
+cargarProductos();
+</script>
+</body>
+</html>

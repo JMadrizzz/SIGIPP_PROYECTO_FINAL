@@ -1,0 +1,2314 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard | SIGIPP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="./styles.css">
+<script src="/admin-nav.js"></script>
+<style>
+[hidden]{display:none!important}
+.dashboard-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.dashboard-tab{min-height:62px;border:1px solid #e2e6eb;border-radius:12px;background:#fff;color:#536074;cursor:pointer;font:600 12px Arial,sans-serif;padding:10px}
+.dashboard-tab i{margin-right:6px}
+.dashboard-tab[aria-selected=true]{border-color:#d81b60;color:#d81b60;box-shadow:0 2px 8px #d81b6020}
+.fin-shell{display:grid;grid-template-columns:218px minmax(0,1fr);gap:18px;align-items:start}
+.fin-filters,.fin-metric,.fin-card,.fin-outcome{background:#fff;border:1px solid #e2e6eb;border-radius:13px;box-shadow:0 2px 8px #00000008}
+.fin-filters{padding:20px;position:sticky;top:87px}
+.fin-filters-title{font-size:14px;font-weight:700;margin:0 0 18px;color:#273447}
+.fin-filters-title i{color:#d81b60;margin-right:7px}
+.fin-field{margin-bottom:17px}
+.fin-filter-label{display:block;font-size:11px;font-weight:700;color:#5b6678;margin-bottom:7px}
+.fin-input{width:100%;min-width:0;height:41px;padding:8px;border:1px solid #d9e0e7;border-radius:8px;background:#fff;color:#273447;font:12px Arial,sans-serif}
+.fin-input:focus{outline:2px solid #efb8d0}
+.fin-apply{width:100%;height:41px;border:0;border-radius:8px;background:#d81b60;color:#fff;font-weight:700;cursor:pointer}
+.fin-loading{min-height:18px;margin-top:10px;text-align:center;color:#64748b;font-size:11px}
+.fin-filter-note{color:#7b8798;font-size:11px;line-height:1.6;margin-top:16px}
+.fin-header{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;margin-bottom:16px}
+.fin-title{font-size:23px;color:#172235;margin:0 0 6px}
+.fin-subtitle{font-size:12px;color:#64748b;margin:0}
+.fin-tag{background:#fff1f6;color:#7b5368;border:1px solid #f8d6e5;border-radius:18px;padding:7px 10px;font-size:10px;white-space:nowrap}
+.fin-warning{display:none;margin:0 0 12px;background:#fff0f2;color:#a21929;border:1px solid #f4c7ce;border-radius:8px;padding:11px;font-size:12px}
+.fin-aplicados{color:#667589;font-size:11px;line-height:1.5;margin:0 0 12px}
+.fin-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fin-metric{min-width:0;min-height:125px;padding:15px}
+.fin-metric-icon{display:inline-flex;align-items:center;justify-content:center;background:#faeaf1;color:#d81b60;width:33px;height:33px;border-radius:9px}
+.fin-metric-label{color:#586577;font-size:11px;line-height:1.4;min-height:30px;margin:12px 0 6px}
+.fin-metric-number{font-size:clamp(13px,1.45vw,21px);font-weight:700;color:#152438;overflow-wrap:anywhere;display:block}
+.fin-metric-small{font-size:10px;color:#8290a1;line-height:1.4;margin-top:5px}
+.fin-card{min-width:0;margin-top:14px;padding:19px 20px 15px}
+.fin-card h3{font-size:14px;color:#223046;margin:0 0 5px}
+.fin-kicker{font-size:10px;color:#8994a4}
+.fin-graph{position:relative;height:255px;margin:12px 0 0}
+.fin-graph-large{height:265px}
+.fin-graph canvas{width:100%!important;height:100%!important}
+.fin-empty{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:12px;background:#fffffff0;color:#748093;font-size:12px}
+.fin-empty.visible{display:flex}
+.fin-help{font-size:11px;color:#5d6c7f;line-height:1.7;border-top:1px solid #edf0f3;margin:12px 0 0;padding-top:11px}
+.fin-help-label{background:#d81b60;color:#fff;font-size:10px;border-radius:5px;padding:4px 8px;margin-right:7px}
+.fin-split{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+.fin-productos-scroll{max-height:365px;overflow-y:auto;overflow-x:hidden}
+.fin-outcome{display:flex;gap:14px;align-items:center;margin-top:14px;padding:17px 20px}
+.fin-status{font-size:12px;font-weight:700;padding:7px 12px;border-radius:20px;background:#e9f6ee;color:#287a49;white-space:nowrap}
+.fin-status.estable{background:#f0f3f7;color:#495c73}
+.fin-status.riesgo{background:#fff1ea;color:#a54b0d}
+.fin-status.sin-datos{background:#eef0f2;color:#6b7280}
+.fin-outcome p{font-size:12px;color:#667589;margin:5px 0}
+.fin-foot{font-size:10px;color:#8b96a5;line-height:1.5;margin-top:12px}
+/* Estilos para Dashboards 3 y 4 (Módulo de Analítica e Inteligencia de Inventarios) */
+.an-shell{display:grid;grid-template-columns:238px minmax(0,1fr);gap:18px;align-items:start}
+.an-quick-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:14px}
+.an-quick-btn{border:1px solid #d9e0e7;background:#f8fafc;color:#334155;border-radius:6px;padding:6px 4px;font-size:10px;font-weight:700;cursor:pointer;transition:all .15s}
+.an-quick-btn:hover{border-color:#d81b60;color:#d81b60;background:#fff1f6}
+.an-metrics-6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.an-metrics-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.an-leaders-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;background:#fff;border:1px solid #e2e6eb;border-radius:13px;padding:13px 16px;box-shadow:0 2px 8px #00000008}
+.an-leader-item{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.an-leader-icon{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
+.an-leader-icon.pink{background:#faeaf1;color:#d81b60}
+.an-leader-icon.green{background:#e8f5e9;color:#2e7d32}
+.an-leader-icon.blue{background:#e3f2fd;color:#1565c0}
+.an-leader-label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.3px}
+.an-leader-val{font-size:12px;font-weight:700;color:#1e293b;margin-top:2px;overflow-wrap:anywhere}
+.an-card-header-flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.an-select-inline{height:34px;padding:4px 10px;border:1px solid #d9e0e7;border-radius:7px;background:#fff;color:#1e293b;font-size:11px;font-weight:600}
+.an-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.an-mini-table-wrap{max-height:220px;overflow-y:auto;margin-top:10px;border-top:1px solid #edf0f3}
+.an-mini-table{width:100%;border-collapse:collapse;font-size:11px}
+.an-mini-table th{text-align:left;padding:7px 8px;background:#f8fafc;color:#475569;font-weight:700;position:sticky;top:0}
+.an-mini-table td{padding:6px 8px;border-bottom:1px solid #f1f5f9;color:#1e293b}
+.an-abc-strip{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.an-abc-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:16px;border:1px solid transparent}
+.an-abc-pill.a{background:#fce4ec;color:#ad1457;border-color:#f8bbd0}
+.an-abc-pill.b{background:#e3f2fd;color:#1565c0;border-color:#bbdefb}
+.an-abc-pill.c{background:#fff8e1;color:#ef6c00;border-color:#ffe082}
+.an-abc-pill.none{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.an-table-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.an-table-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.an-table-scroll{overflow-x:auto;border:1px solid #edf0f3;border-radius:10px}
+.an-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.an-table th{background:#f8fafc;color:#334155;font-weight:700;text-align:left;padding:9px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.an-table td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top;color:#1e293b}
+.an-table tr:hover td{background:#fdf8fa}
+.an-prod-name{font-weight:700;color:#152438}
+.an-prod-sku{font-size:10px;color:#64748b;margin-top:2px}
+.an-sub-cell{font-size:10px;color:#64748b;margin-top:2px}
+.an-empty-cell{text-align:center;padding:22px!important;color:#64748b;font-style:italic}
+.an-pos{color:#2e7d32;font-weight:700}
+.an-neg{color:#c62828;font-weight:700}
+.an-warn-text{color:#ef6c00;font-weight:700}
+.an-text-ok{color:#2e7d32;font-weight:600}
+.an-text-info{color:#1565c0}
+.an-text-muted{color:#94a3b8}
+.an-badge{display:inline-block;padding:3px 8px;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap}
+.an-badge-abc-a{background:#fce4ec;color:#ad1457}
+.an-badge-abc-b{background:#e3f2fd;color:#1565c0}
+.an-badge-abc-c{background:#fff3e0;color:#ef6c00}
+.an-badge-abc-none{background:#f1f5f9;color:#64748b}
+.an-badge-ok{background:#e8f5e9;color:#2e7d32}
+.an-badge-info{background:#e3f2fd;color:#1565c0}
+.an-badge-warn{background:#fff3e0;color:#ef6c00}
+.an-badge-neutral{background:#f1f5f9;color:#475569}
+.an-badge-p1{background:#ffebee;color:#c62828;border:1px solid #ffcdd2}
+.an-badge-p2{background:#fff3e0;color:#e65100;border:1px solid #ffe0b2}
+.an-badge-p3{background:#e3f2fd;color:#1565c0;border:1px solid #bbdefb}
+.an-badge-p4{background:#f3e5f5;color:#6a1b9a;border:1px solid #e1bee7}
+.an-badge-p5{background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9}
+.an-pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:11px;color:#475569}
+.an-page-btns{display:flex;gap:6px}
+.an-page-btn{padding:5px 11px;border:1px solid #d9e0e7;background:#fff;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;color:#1e293b}
+.an-page-btn:disabled{opacity:.45;cursor:not-allowed}
+.an-alert-banner{display:none;align-items:center;justify-content:space-between;gap:14px;background:#fff4f5;border:1px solid #f8c6cf;color:#881327;padding:12px 16px;border-radius:10px;margin-bottom:12px;font-size:12px}
+.an-justificacion{font-size:10.5px;color:#475569;max-width:250px;line-height:1.35}
+.an-link-abastecimiento{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:700;color:#d81b60;text-decoration:none}
+.an-link-abastecimiento:hover{text-decoration:underline}
+.an-meta-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.an-meta-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:10px 12px;font-size:10.5px;color:#475569;line-height:1.45}
+.an-meta-box strong{color:#1e293b;display:block;margin-bottom:3px}
+/* Estilos adicionales para Dashboards 5 y 6 (Rotación y Consumo / Reportes Históricos) */
+.fin-input[aria-invalid="true"]{border-color:#c62828;outline:2px solid #f4c7ce}
+.fin-apply.secondary{background:#fff;color:#d81b60;border:1px solid #d81b60;margin-top:8px}
+.fin-apply.secondary:hover{background:#fff1f6}
+.fin-apply:disabled{opacity:.6;cursor:wait}
+.an-card-alert{border-color:#f5d0a8}
+.an-link-btn{display:inline-block;padding:8px 14px;border-radius:8px;background:#d81b60;color:#fff;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
+.an-link-btn:hover{background:#b8154f}
+.an-scroll-y{max-height:320px;overflow-y:auto}
+.an-note-small{font-size:10.5px;color:#64748b;margin:8px 0 0}
+@media(max-width:1500px){.fin-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.an-metrics-6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1120px){.dashboard-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.fin-split,.an-grid-2,.an-leaders-bar,.an-meta-notes{grid-template-columns:1fr}.an-metrics-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.fin-shell,.an-shell{grid-template-columns:1fr}.fin-filters{position:static}.fin-filters-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fin-field{margin-bottom:0}}
+@media(max-width:680px){.fin-metrics,.an-metrics-6,.an-metrics-4,.dashboard-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.fin-filters-fields{grid-template-columns:1fr}.fin-header,.fin-outcome,.an-alert-banner{flex-direction:column;align-items:flex-start}.fin-tag{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-paw"></i></div>
+    <div>
+      <div class="logo-text">SIGIPP</div>
+      <div class="logo-sub">Pink Poodle</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Principal</div>
+    <a href="/Dashboard" class="sidebar-item active">
+      <i class="fas fa-chart-line"></i> Dashboard
+    </a>
+    <div class="sidebar-section-label">Inventario</div>
+    <a href="./productos.html" class="sidebar-item">
+      <i class="fas fa-box-open"></i> Catálogo de Productos
+    </a>
+    <div class="sidebar-submenu">
+      <a href="/05_Inventario_Movimientos.html" class="sidebar-item">
+        <i class="fas fa-arrows-left-right"></i> Movimientos
+      </a>
+      <a href="/06_Inventario_Entrada.html" class="sidebar-item">
+        <i class="fas fa-arrow-down"></i> Registrar Entrada
+      </a>
+      <a href="/07_Inventario_Salida.html" class="sidebar-item">
+        <i class="fas fa-arrow-up"></i> Registrar Salida
+      </a>
+    </div>
+    <div class="sidebar-section-label">Administración</div>
+    <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden>
+      <i class="fas fa-users-gear"></i> Gestión de Usuarios
+    </a>
+    <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden>
+      <i class="fas fa-shield-halved"></i> Bitácora de Auditoría
+    </a>
+    <a href="/login.html" class="sidebar-item" id="btnLogout">
+      <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+    </a>
+  </nav>
+  <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+</aside>
+
+<div class="main-wrapper">
+<nav class="topnav">
+  <button class="topnav-toggle" id="sidebarToggle">
+    <i class="fas fa-bars"></i>
+  </button>
+  <div class="topnav-breadcrumb">
+    <span class="current">Dashboard</span>
+  </div>
+  <div class="topnav-actions">
+    <button class="notif-btn" id="notifBtn">
+      <i class="fas fa-bell"></i>
+      <span class="notif-badge" id="notifCount">0</span>
+    </button>
+    <div class="user-menu">
+      <div class="user-avatar" id="userAvatar">--</div>
+      <div>
+        <div class="user-name" id="userName">Usuario</div>
+        <div class="user-role" id="userRole">Rol</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="page-content">
+<div class="dashboard-tabs" role="tablist">
+  <button class="dashboard-tab" data-dashboard="general" role="tab" id="tab-general" aria-selected="true">
+    <i class="fas fa-gauge-high"></i>Dashboard General
+  </button>
+  <button class="dashboard-tab" data-dashboard="financiero" role="tab" id="tab-financiero" aria-selected="false">
+    <i class="fas fa-coins"></i>Análisis Financiero
+  </button>
+  <button class="dashboard-tab" data-dashboard="3" role="tab" id="tab-3" aria-selected="false">
+    <i class="fas fa-boxes-packing"></i>Análisis de Productos y Movimientos
+  </button>
+  <button class="dashboard-tab" data-dashboard="4" role="tab" id="tab-4" aria-selected="false">
+    <i class="fas fa-clipboard-check"></i>Disponibilidad y Reposición
+  </button>
+  <button class="dashboard-tab" data-dashboard="5" role="tab" id="tab-5" aria-selected="false">
+    <i class="fas fa-arrows-rotate"></i>Rotación y Consumo
+  </button>
+  <button class="dashboard-tab" data-dashboard="6" role="tab" id="tab-6" aria-selected="false">
+    <i class="fas fa-file-lines"></i>Reportes Históricos
+  </button>
+</div>
+
+<section id="panel-general" class="dashboard-panel" role="tabpanel">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Panel de Control</div>
+      <div class="page-subtitle">Resumen ejecutivo del inventario — Pink Poodle Boutique</div>
+    </div>
+    <div class="page-actions">
+      <span>Actualizado: <span id="lastUpdate">—</span></span>
+      <a href="./productos.html" class="btn btn-primary btn-sm">Ir a Catálogo</a>
+    </div>
+  </div>
+
+  <div class="alert alert-danger mb-20" id="stockAlert" style="display:none">
+    <i class="fas fa-triangle-exclamation"></i>
+    <div>
+      <span id="alertCountText">0 productos</span> han alcanzado el stock mínimo.
+      <a href="./productos.html">Ver productos</a>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon pink"><i class="fas fa-coins"></i></div>
+      <div>
+        <div class="kpi-value" id="kpiValor">₡0</div>
+        <div class="kpi-label">Valor Total del Inventario</div>
+        <div class="kpi-trend up" id="kpiTrend1">—</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon success"><i class="fas fa-boxes-stacked"></i></div>
+      <div>
+        <div class="kpi-value" id="kpiProductos">0</div>
+        <div class="kpi-label">Total de Productos Activos</div>
+        <div class="kpi-trend up" id="kpiTrend2">—</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon warning"><i class="fas fa-triangle-exclamation"></i></div>
+      <div>
+        <div class="kpi-value" id="kpiAlertas">0</div>
+        <div class="kpi-label">Alertas de Stock Mínimo</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon dark"><i class="fas fa-arrows-left-right"></i></div>
+      <div>
+        <div class="kpi-value" id="kpiMovimientos">0</div>
+        <div class="kpi-label">Movimientos del Mes</div>
+        <div class="kpi-trend neutral" id="kpiTrend4">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-20">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Productos por Categoría</div></div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="graficoCategorias"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Existencias y Stock Mínimo</div></div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="graficoStock"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Productos bajo Stock Mínimo</div>
+        <a href="./productos.html" class="btn btn-sm">Ver todos</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Stock Actual</th>
+              <th>Stock Mínimo</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaAlertas"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Últimos Movimientos</div>
+        <a href="/05_Inventario_Movimientos.html" class="btn btn-sm">Ver todos</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th>Cant.</th>
+            </tr>
+          </thead>
+          <tbody id="tablaMovimientos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="panel-financiero" class="dashboard-panel" role="tabpanel" hidden>
+  <div class="fin-shell">
+    <aside class="fin-filters">
+      <div class="fin-filters-title">
+        <i class="fas fa-sliders"></i>Parámetros
+      </div>
+      <form id="fin-form">
+        <div class="fin-filters-fields">
+          <div class="fin-field">
+            <label class="fin-filter-label" for="fin-desde">Mes inicial</label>
+            <input class="fin-input" type="month" id="fin-desde" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="fin-hasta">Mes final</label>
+            <input class="fin-input" type="month" id="fin-hasta" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="fin-categoria">Categoría</label>
+            <select id="fin-categoria" class="fin-input">
+              <option value="todas">Todas las categorías</option>
+              <option>Estética</option>
+              <option>Herramientas</option>
+              <option>Collares, correas y arneses</option>
+              <option>Ropa y accesorios</option>
+              <option>Camas</option>
+              <option>Juguetes</option>
+              <option>Alimentación</option>
+            </select>
+          </div>
+        </div>
+        <button class="fin-apply" type="button" id="fin-reset">
+          <i class="fas fa-rotate-left"></i> Restaurar
+        </button>
+        <div class="fin-loading" id="fin-loading" role="status"></div>
+      </form>
+      <p class="fin-filter-note">
+        Selecciona mes y año. Los filtros se aplican automáticamente.
+        Los meses anteriores se consultan completos y el mes actual hasta hoy.
+      </p>
+    </aside>
+
+    <div id="fin-content">
+      <header class="fin-header">
+        <div>
+          <h2 class="fin-title">Análisis Financiero</h2>
+          <p class="fin-subtitle">Inventario, ventas, costos y rentabilidad por categoría.</p>
+        </div>
+        <span class="fin-tag">Datos de SIGIPP · Importes estimados</span>
+      </header>
+
+      <div id="fin-warning" class="fin-warning" role="alert"></div>
+      <p id="fin-aplicados" class="fin-aplicados" aria-live="polite">
+        Filtros: pendiente de consultar
+      </p>
+
+      <div class="fin-metrics">
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-boxes-stacked"></i></span>
+          <div class="fin-metric-label">Inventario al costo</div>
+          <output class="fin-metric-number" id="fin-inventario">—</output>
+          <div class="fin-metric-small">Existencias al cierre del período</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-receipt"></i></span>
+          <div class="fin-metric-label">Costo de ventas estimado</div>
+          <output class="fin-metric-number" id="fin-costos">—</output>
+          <div class="fin-metric-small">Costo de unidades vendidas</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-cash-register"></i></span>
+          <div class="fin-metric-label">Ventas estimadas</div>
+          <output class="fin-metric-number" id="fin-ventas">—</output>
+          <div class="fin-metric-small">Salidas clasificadas como ventas</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-chart-line"></i></span>
+          <div class="fin-metric-label">Margen bruto estimado</div>
+          <output class="fin-metric-number" id="fin-margen">—</output>
+          <div class="fin-metric-small">Ventas menos costo de ventas</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+          <div class="fin-metric-label">Margen proyectado · 3 meses</div>
+          <output class="fin-metric-number" id="fin-proyeccion">—</output>
+          <div class="fin-metric-small">Proyección de los próximos 90 días</div>
+        </article>
+      </div>
+
+      <article class="fin-card">
+        <h3><i class="fas fa-chart-line" style="color:#d81b60"></i>
+          Evolución de ventas y costos
+        </h3>
+        <span class="fin-kicker" id="fin-evolution-range">Histórico seleccionado</span>
+        <div class="fin-graph fin-graph-large">
+          <canvas id="fin-chart-evolucion"></canvas>
+          <div class="fin-empty" id="fin-empty-evolucion">
+            No se registraron ventas en este período.
+          </div>
+        </div>
+        <p class="fin-help">
+          <span class="fin-help-label">Descripción:</span>
+          Compara las ventas y los costos estimados a lo largo del período elegido.
+        </p>
+      </article>
+
+      <div class="fin-split">
+        <article class="fin-card">
+          <h3><i class="fas fa-chart-bar" style="color:#d81b60"></i>
+            Rentabilidad por producto
+          </h3>
+          <span class="fin-kicker">Todos los productos con ventas</span>
+          <div class="fin-productos-scroll">
+            <div class="fin-graph" id="fin-productos-lienzo">
+              <canvas id="fin-chart-productos"></canvas>
+              <div class="fin-empty" id="fin-empty-productos">
+                No hubo ventas de productos en el período.
+              </div>
+            </div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Descripción:</span>
+            Margen bruto estimado por producto dentro de la categoría seleccionada.
+          </p>
+        </article>
+
+        <article class="fin-card">
+          <h3><i class="fas fa-arrow-trend-up" style="color:#d81b60"></i>
+            Proyección a tres meses
+          </h3>
+          <span class="fin-kicker" id="fin-projection-range">Histórico y períodos futuros</span>
+          <div class="fin-graph">
+            <canvas id="fin-chart-pronostico"></canvas>
+            <div class="fin-empty" id="fin-empty-pronostico">
+              No hay historial suficiente para proyectar.
+            </div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Descripción:</span>
+            Línea continua: histórico. Línea punteada: proyección indicativa.
+          </p>
+        </article>
+      </div>
+
+      <div class="fin-outcome">
+        <span class="fin-status sin-datos" id="fin-estado">Sin datos</span>
+        <div>
+          <div>Lectura del escenario proyectado</div>
+          <p id="fin-conclusion">Selecciona un mes y una categoría para consultar.</p>
+        </div>
+      </div>
+      <p class="fin-foot">
+        Fuente: movimientos de inventario SIGIPP. Solo cuentan como ventas las
+        salidas cuyo motivo contiene «venta».
+        <span id="fin-fuente-precios"></span>
+        Los importes son estimados y no incluyen gastos operativos.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- DASHBOARD 3: ANÁLISIS DE PRODUCTOS Y MOVIMIENTOS                        -->
+<!-- ======================================================================= -->
+<section id="panel-3" class="dashboard-panel" role="tabpanel" hidden>
+  <div class="an-shell">
+    <aside class="fin-filters">
+      <div class="fin-filters-title">
+        <i class="fas fa-filter"></i>Filtros Operativos
+      </div>
+      <form id="d3-form">
+        <div class="an-quick-row" role="group" aria-label="Períodos rápidos">
+          <button type="button" class="an-quick-btn d3-quick-btn" data-days="30">30d</button>
+          <button type="button" class="an-quick-btn d3-quick-btn" data-days="90">90d</button>
+          <button type="button" class="an-quick-btn d3-quick-btn" data-days="180">6m</button>
+          <button type="button" class="an-quick-btn d3-quick-btn" data-days="365">12m</button>
+        </div>
+        <div class="fin-filters-fields">
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-desde">Fecha inicial</label>
+            <input class="fin-input" type="date" id="d3-desde" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-hasta">Fecha final</label>
+            <input class="fin-input" type="date" id="d3-hasta" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-categoria">Categoría</label>
+            <select class="fin-input" id="d3-categoria">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-estado">Estado del producto</label>
+            <select class="fin-input" id="d3-estado">
+              <option value="">Todos (Activos e Inactivos)</option>
+              <option value="1">Solo Activos</option>
+              <option value="0">Solo Inactivos</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-tipo">Tipo de movimiento</label>
+            <select class="fin-input" id="d3-tipo">
+              <option value="todos">Todos los tipos</option>
+              <option value="Entrada">Entradas</option>
+              <option value="Salida">Salidas</option>
+              <option value="Ajuste">Ajustes de Conteo</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-subtipo">Motivo / Subtipo real</label>
+            <select class="fin-input" id="d3-subtipo">
+              <option value="todos">Todos los motivos</option>
+              <option value="venta">Salida · Venta en Tienda</option>
+              <option value="servicio">Salida · Servicio / Grooming</option>
+              <option value="compra">Entrada · Compra Directa</option>
+              <option value="recepcion">Entrada · Recepción de OC</option>
+              <option value="merma">Salida · Merma / Dañado</option>
+              <option value="devolucion">Salida · Devolución Proveedor</option>
+              <option value="muestra">Salida · Muestra / Uso Interno</option>
+              <option value="ajuste">Ajuste · Conteo Físico</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-inactividad">Umbral de inactividad</label>
+            <select class="fin-input" id="d3-inactividad">
+              <option value="30">Sin movimiento ≥ 30 días</option>
+              <option value="60">Sin movimiento ≥ 60 días</option>
+              <option value="90">Sin movimiento ≥ 90 días</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d3-busqueda">Buscar producto o SKU</label>
+            <input class="fin-input" type="search" id="d3-busqueda" placeholder="Ej. Shampoo, Correa, SKU...">
+          </div>
+        </div>
+        <button class="fin-apply" type="button" id="d3-reset">
+          <i class="fas fa-rotate-left"></i> Limpiar Filtros
+        </button>
+        <div class="fin-loading" id="d3-loading" role="status"></div>
+      </form>
+      <p class="fin-filter-note">
+        Separa las salidas de demanda real (Venta en Tienda y Grooming) de las salidas operativas (Mermas, Devoluciones, Muestras) y de los Ajustes de inventario.
+      </p>
+    </aside>
+
+    <div>
+      <header class="fin-header">
+        <div>
+          <h2 class="fin-title">Análisis de Productos y Movimientos</h2>
+          <p class="fin-subtitle">Comportamiento operativo del catálogo, rotación, concentración por categoría, trazabilidad por motivo y clasificación ABC.</p>
+        </div>
+        <span class="fin-tag">Analítica Operativa · SIGIPP</span>
+      </header>
+
+      <div id="d3-warning" class="fin-warning" role="alert"></div>
+      <p id="d3-aplicados" class="fin-aplicados" aria-live="polite">Cargando parámetros operativos…</p>
+
+      <!-- 6 Tarjetas KPI Principales -->
+      <div class="an-metrics-6">
+        <article class="fin-metric" title="Total de productos registrados en dbo.Producto bajo el filtro actual">
+          <span class="fin-metric-icon"><i class="fas fa-boxes-stacked"></i></span>
+          <div class="fin-metric-label">Productos en Catálogo</div>
+          <output class="fin-metric-number" id="d3-kpi-catalogo">—</output>
+          <div class="fin-metric-small" id="d3-kpi-catalogo-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos que registran al menos 1 transacción en dbo.MovimientoInventario durante el período">
+          <span class="fin-metric-icon"><i class="fas fa-bolt"></i></span>
+          <div class="fin-metric-label">Productos con Movimiento</div>
+          <output class="fin-metric-number" id="d3-kpi-con-mov">—</output>
+          <div class="fin-metric-small" id="d3-kpi-con-mov-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Suma de unidades con TipoMovimiento = 'Entrada' en el período">
+          <span class="fin-metric-icon"><i class="fas fa-arrow-down"></i></span>
+          <div class="fin-metric-label">Unidades Ingresadas</div>
+          <output class="fin-metric-number" id="d3-kpi-entradas">—</output>
+          <div class="fin-metric-small" id="d3-kpi-entradas-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Suma de unidades con TipoMovimiento = 'Salida', desglosando demanda real vs otras salidas">
+          <span class="fin-metric-icon"><i class="fas fa-arrow-up"></i></span>
+          <div class="fin-metric-label">Unidades de Salida</div>
+          <output class="fin-metric-number" id="d3-kpi-salidas">—</output>
+          <div class="fin-metric-small" id="d3-kpi-salidas-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Movimiento Neto = Unidades Entrada - Unidades Salida ± Diferencia de Ajustes">
+          <span class="fin-metric-icon"><i class="fas fa-scale-balanced"></i></span>
+          <div class="fin-metric-label">Movimiento Neto</div>
+          <output class="fin-metric-number" id="d3-kpi-neto">—</output>
+          <div class="fin-metric-small" id="d3-kpi-neto-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos sin actividad en el período seleccionado y en ventanas móviles de 30, 60 y 90 días">
+          <span class="fin-metric-icon"><i class="fas fa-hourglass-half"></i></span>
+          <div class="fin-metric-label">Productos sin Movimiento</div>
+          <output class="fin-metric-number" id="d3-kpi-sin-mov">—</output>
+          <div class="fin-metric-small" id="d3-kpi-sin-mov-sub">—</div>
+        </article>
+      </div>
+
+      <!-- KPI 7: Líderes de Movimiento por Perspectiva Separada -->
+      <div class="an-leaders-bar">
+        <div class="an-leader-item">
+          <span class="an-leader-icon pink"><i class="fas fa-fire"></i></span>
+          <div>
+            <div class="an-leader-label">Líder en Unidades de Salida</div>
+            <div class="an-leader-val" id="d3-kpi-lider-salida">—</div>
+          </div>
+        </div>
+        <div class="an-leader-item">
+          <span class="an-leader-icon green"><i class="fas fa-truck-loading"></i></span>
+          <div>
+            <div class="an-leader-label">Líder en Unidades de Entrada</div>
+            <div class="an-leader-val" id="d3-kpi-lider-entrada">—</div>
+          </div>
+        </div>
+        <div class="an-leader-item">
+          <span class="an-leader-icon blue"><i class="fas fa-repeat"></i></span>
+          <div>
+            <div class="an-leader-label">Mayor Frecuencia Operativa (Eventos)</div>
+            <div class="an-leader-val" id="d3-kpi-lider-frecuencia">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualización 1: Tendencia Mensual de Movimientos -->
+      <article class="fin-card">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-chart-column" style="color:#d81b60"></i> Tendencia Mensual de Movimientos de Inventario</h3>
+            <span class="fin-kicker" id="d3-rango-tendencia">Evolución histórica por mes</span>
+          </div>
+        </div>
+        <div class="fin-graph fin-graph-large">
+          <canvas id="d3-chart-tendencia"></canvas>
+          <div class="fin-empty" id="d3-empty-tendencia">No se registraron movimientos en el rango seleccionado.</div>
+        </div>
+        <p class="fin-help">
+          <span class="fin-help-label">Lectura:</span>
+          Compara mensualmente las entradas de mercancía frente a las salidas por demanda real (ventas en tienda y grooming), otras salidas operativas (mermas/devoluciones) y el saldo neto mensual.
+        </p>
+      </article>
+
+      <!-- Visualizaciones 2 y 3: Top 10 Productos y Movimientos por Categoría -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <div class="an-card-header-flex">
+            <div>
+              <h3><i class="fas fa-ranking-star" style="color:#d81b60"></i> Top 10 Productos por Actividad</h3>
+              <span class="fin-kicker">Selecciona la perspectiva de análisis</span>
+            </div>
+            <select class="an-select-inline" id="d3-ranking-criterio" aria-label="Criterio del ranking Top 10">
+              <option value="topSalidas">Mayor Salida Total (uds)</option>
+              <option value="topDemanda">Mayor Demanda Real (Venta + Serv.)</option>
+              <option value="topEntradas">Mayor Entrada de Mercancía (uds)</option>
+              <option value="topFrecuencia">Mayor Frecuencia (N.º Eventos)</option>
+            </select>
+          </div>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d3-chart-ranking"></canvas>
+            <div class="fin-empty" id="d3-empty-ranking">Sin actividad para construir el ranking en este período.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Lectura:</span>
+            Identifica los artículos que concentran el flujo físico según salidas totales, demanda comercial/servicio, abastecimiento o número de transacciones.
+          </p>
+        </article>
+
+        <article class="fin-card">
+          <div class="an-card-header-flex">
+            <div>
+              <h3><i class="fas fa-layer-group" style="color:#d81b60"></i> Concentración de Movimientos por Categoría</h3>
+              <span class="fin-kicker">Comparativa de volumen y participación porcentual</span>
+            </div>
+          </div>
+          <div class="fin-graph">
+            <canvas id="d3-chart-categorias"></canvas>
+            <div class="fin-empty" id="d3-empty-categorias">No hay movimientos por categoría en el período.</div>
+          </div>
+          <div class="an-mini-table-wrap">
+            <table class="an-mini-table">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th>Con Mov.</th>
+                  <th>Entradas</th>
+                  <th>Demanda</th>
+                  <th>Otras Sal.</th>
+                  <th>% Volumen</th>
+                </tr>
+              </thead>
+              <tbody id="d3-tabla-categorias"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <!-- Visualizaciones 4 y 5: Distribución por Tipo/Motivo Real y Evolución de Producto Seleccionado -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <h3><i class="fas fa-chart-pie" style="color:#d81b60"></i> Distribución por Tipo y Motivo Real de Movimiento</h3>
+          <span class="fin-kicker">Desglose según clasificación del motivo registrado en SIGIPP</span>
+          <div class="fin-graph">
+            <canvas id="d3-chart-tipos"></canvas>
+            <div class="fin-empty" id="d3-empty-tipos">No existen transacciones para clasificar en este período.</div>
+          </div>
+          <div class="an-mini-table-wrap">
+            <table class="an-mini-table">
+              <thead>
+                <tr>
+                  <th>Tipo y Motivo Operativo</th>
+                  <th>Eventos</th>
+                  <th>Unidades</th>
+                  <th>% Uds</th>
+                </tr>
+              </thead>
+              <tbody id="d3-tabla-tipos"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="fin-card">
+          <div class="an-card-header-flex">
+            <div>
+              <h3><i class="fas fa-magnifying-glass-chart" style="color:#d81b60"></i> Trazabilidad de Producto Seleccionado</h3>
+              <span class="fin-kicker" id="d3-evolucion-etiqueta">Evolución mensual individual</span>
+            </div>
+            <select class="an-select-inline" id="d3-producto-evolucion" aria-label="Seleccionar producto para ver evolución"></select>
+          </div>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d3-chart-evolucion-prod"></canvas>
+            <div class="fin-empty" id="d3-empty-evolucion-prod">Selecciona un producto del catálogo para visualizar su evolución.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Lectura:</span>
+            Muestra mes a mes las unidades ingresadas, las salidas por demanda real, otras salidas y el saldo de stock resultante al cierre de cada mes.
+          </p>
+        </article>
+      </div>
+
+      <!-- Visualización 6: Clasificación ABC y Tabla Analítica Completa -->
+      <article class="fin-card">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-table-list" style="color:#d81b60"></i> Clasificación ABC Operativa y Matriz de Actividad por Producto</h3>
+            <span class="fin-kicker">Clasificación Pareto calculada sobre unidades de demanda real (Venta en Tienda + Grooming)</span>
+          </div>
+        </div>
+
+        <div class="an-abc-strip">
+          <span class="an-abc-pill a" id="d3-abc-a">Clase A: —</span>
+          <span class="an-abc-pill b" id="d3-abc-b">Clase B: —</span>
+          <span class="an-abc-pill c" id="d3-abc-c">Clase C: —</span>
+          <span class="an-abc-pill none" id="d3-abc-none">Sin demanda: —</span>
+        </div>
+
+        <div class="an-table-toolbar">
+          <div class="an-table-controls">
+            <label class="fin-filter-label" style="margin:0" for="d3-tabla-orden">Ordenar por:</label>
+            <select class="an-select-inline" id="d3-tabla-orden">
+              <option value="salidasDesc">Mayor Salida Total</option>
+              <option value="demandaDesc">Mayor Demanda Real (Venta/Serv.)</option>
+              <option value="entradasDesc">Mayor Entrada</option>
+              <option value="frecuenciaDesc">Mayor Frecuencia de Movimientos</option>
+              <option value="diasSinMovDesc">Mayor Tiempo sin Actividad</option>
+              <option value="nombreAsc">Nombre (A–Z)</option>
+            </select>
+
+            <select class="an-select-inline" id="d3-tabla-filtro-abc" aria-label="Filtrar tabla por clase ABC">
+              <option value="todos">Todas las Clases ABC</option>
+              <option value="A">Solo Clase A (80% demanda)</option>
+              <option value="B">Solo Clase B (15% demanda)</option>
+              <option value="C">Solo Clase C (5% demanda)</option>
+              <option value="Sin demanda">Sin demanda comercial</option>
+            </select>
+
+            <select class="an-select-inline" id="d3-tabla-filtro-act" aria-label="Filtrar tabla por estado de actividad">
+              <option value="todos">Todos los estados de actividad</option>
+              <option value="Alta actividad">Alta actividad</option>
+              <option value="Actividad regular">Actividad regular</option>
+              <option value="Movimiento lento">Movimiento lento</option>
+              <option value="Sin actividad">Sin actividad</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="an-table-scroll">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Producto / SKU</th>
+                <th>Categoría</th>
+                <th>Entradas</th>
+                <th>Salidas Demanda</th>
+                <th>Otras Sal.</th>
+                <th>Ajustes</th>
+                <th>Mov. Neto</th>
+                <th>Frecuencia</th>
+                <th>Velocidad / Rot.</th>
+                <th>Último Mov.</th>
+                <th>ABC</th>
+                <th>Estado Actividad</th>
+              </tr>
+            </thead>
+            <tbody id="d3-tabla-productos"></tbody>
+          </table>
+        </div>
+
+        <div class="an-pagination">
+          <span id="d3-paginacion-info">Mostrando 0 de 0 productos</span>
+          <div class="an-page-btns">
+            <button type="button" class="an-page-btn" id="d3-prev-page"><i class="fas fa-chevron-left"></i> Anterior</button>
+            <button type="button" class="an-page-btn" id="d3-next-page">Siguiente <i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- DASHBOARD 4: DISPONIBILIDAD, REPOSICIÓN Y RIESGO DE INVENTARIO          -->
+<!-- ======================================================================= -->
+<section id="panel-4" class="dashboard-panel" role="tabpanel" hidden>
+  <div class="an-shell">
+    <aside class="fin-filters">
+      <div class="fin-filters-title">
+        <i class="fas fa-sliders"></i>Parámetros de Stock
+      </div>
+      <form id="d4-form">
+        <div class="fin-filters-fields">
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-categoria">Categoría</label>
+            <select class="fin-input" id="d4-categoria">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-disponibilidad">Estado de disponibilidad</label>
+            <select class="fin-input" id="d4-disponibilidad">
+              <option value="todos">Todos los estados</option>
+              <option value="criticos">Críticos (≤ Stock Mínimo)</option>
+              <option value="sin-stock">Sin existencias (Stock = 0)</option>
+              <option value="bajo-minimo">Bajo stock mínimo (1 a Mínimo)</option>
+              <option value="riesgo-cobertura">Alerta de cobertura (≤ 15 días)</option>
+              <option value="adecuado">Stock adecuado (rotación activa)</option>
+              <option value="baja-rotacion">Sobre mínimo · Baja rotación (&gt;90d)</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-estado">Estado en catálogo</label>
+            <select class="fin-input" id="d4-estado">
+              <option value="1" selected>Solo Productos Activos</option>
+              <option value="">Todos (Activos e Inactivos)</option>
+              <option value="0">Solo Productos Inactivos</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-proveedor">Proveedor asociado</label>
+            <select class="fin-input" id="d4-proveedor">
+              <option value="">Todos los proveedores</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-horizonte">Horizonte de velocidad de consumo</label>
+            <select class="fin-input" id="d4-horizonte">
+              <option value="30">Últimos 30 días</option>
+              <option value="60">Últimos 60 días</option>
+              <option value="90" selected>Últimos 90 días (Recomendado)</option>
+              <option value="180">Últimos 180 días</option>
+            </select>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d4-busqueda">Buscar producto o SKU</label>
+            <input class="fin-input" type="search" id="d4-busqueda" placeholder="Nombre o código SKU...">
+          </div>
+        </div>
+        <button class="fin-apply" type="button" id="d4-reset">
+          <i class="fas fa-rotate-left"></i> Restaurar Filtros
+        </button>
+        <div class="fin-loading" id="d4-loading" role="status"></div>
+      </form>
+      <p class="fin-filter-note">
+        Evalúa la disponibilidad física, las órdenes de compra en tránsito (<code>Pendiente</code> / <code>Parcial</code>), los días de cobertura según consumo real y las brechas de reposición.
+      </p>
+    </aside>
+
+    <div>
+      <header class="fin-header">
+        <div>
+          <h2 class="fin-title">Disponibilidad, Abastecimiento y Riesgo de Inventario</h2>
+          <p class="fin-subtitle">Control de punto de reorden, cobertura estimada, mercadería en tránsito y priorización operativa de compras.</p>
+        </div>
+        <a href="/12_Abastecimiento.html" class="btn btn-primary btn-sm" style="text-decoration:none">
+          <i class="fas fa-truck-ramp-box"></i> Ir a Órdenes de Compra
+        </a>
+      </header>
+
+      <div id="d4-warning" class="fin-warning" role="alert"></div>
+      <p id="d4-aplicados" class="fin-aplicados" aria-live="polite">Calculando disponibilidad y cobertura…</p>
+
+      <div class="an-alert-banner" id="d4-alerta-critica" role="region" aria-label="Alerta operativa de abastecimiento">
+        <div>
+          <i class="fas fa-triangle-exclamation" style="margin-right:7px"></i>
+          <span id="d4-alerta-texto"></span>
+        </div>
+        <a href="/12_Abastecimiento.html" class="btn btn-primary btn-sm" style="white-space:nowrap;text-decoration:none">
+          Emitir / Recibir OC
+        </a>
+      </div>
+
+      <!-- 8 Tarjetas KPI (2 filas de 4) -->
+      <div class="an-metrics-4">
+        <article class="fin-metric" title="Productos cuyo Stock Disponible es exactamente 0">
+          <span class="fin-metric-icon"><i class="fas fa-ban"></i></span>
+          <div class="fin-metric-label">Productos sin Existencias</div>
+          <output class="fin-metric-number" id="d4-kpi-sin-stock">—</output>
+          <div class="fin-metric-small" id="d4-kpi-sin-stock-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos con existencia mayor a 0 pero menor o igual al Stock Mínimo">
+          <span class="fin-metric-icon"><i class="fas fa-battery-quarter"></i></span>
+          <div class="fin-metric-label">Productos Bajo Stock Mínimo</div>
+          <output class="fin-metric-number" id="d4-kpi-bajo-min">—</output>
+          <div class="fin-metric-small" id="d4-kpi-bajo-min-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Suma de productos agotados (0) más productos en o bajo el Stock Mínimo">
+          <span class="fin-metric-icon"><i class="fas fa-bell"></i></span>
+          <div class="fin-metric-label">Total en Punto de Reposición</div>
+          <output class="fin-metric-number" id="d4-kpi-criticos">—</output>
+          <div class="fin-metric-small" id="d4-kpi-criticos-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Proporción del catálogo evaluado que se encuentra en o debajo del Stock Mínimo">
+          <span class="fin-metric-icon"><i class="fas fa-percent"></i></span>
+          <div class="fin-metric-label">% del Catálogo en Riesgo</div>
+          <output class="fin-metric-number" id="d4-kpi-riesgo-pct">—</output>
+          <div class="fin-metric-small" id="d4-kpi-riesgo-pct-sub">—</div>
+        </article>
+      </div>
+
+      <div class="an-metrics-4">
+        <article class="fin-metric" title="Stock Disponible = StockActual (Físico) - ReservasVigentes (0 en el esquema actual)">
+          <span class="fin-metric-icon"><i class="fas fa-warehouse"></i></span>
+          <div class="fin-metric-label">Stock Disponible Total</div>
+          <output class="fin-metric-number" id="d4-kpi-disponible">—</output>
+          <div class="fin-metric-small" id="d4-kpi-disponible-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Unidades pendientes de recibir en órdenes de compra con estado Pendiente o Parcial">
+          <span class="fin-metric-icon"><i class="fas fa-truck-fast"></i></span>
+          <div class="fin-metric-label">Unidades en Tránsito (OC)</div>
+          <output class="fin-metric-number" id="d4-kpi-transito">—</output>
+          <div class="fin-metric-small" id="d4-kpi-transito-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Suma de max(0, StockMinimo - StockDisponible) para alcanzar el umbral mínimo">
+          <span class="fin-metric-icon"><i class="fas fa-cart-flatbed"></i></span>
+          <div class="fin-metric-label">Brecha para Alcanzar Mínimo</div>
+          <output class="fin-metric-number" id="d4-kpi-brecha">—</output>
+          <div class="fin-metric-small" id="d4-kpi-brecha-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos sobre el stock mínimo que no registran demanda o superan los 90 días de cobertura">
+          <span class="fin-metric-icon"><i class="fas fa-boxes-packing"></i></span>
+          <div class="fin-metric-label">Sobre Mínimo · Baja Rotación</div>
+          <output class="fin-metric-number" id="d4-kpi-baja-rotacion">—</output>
+          <div class="fin-metric-small" id="d4-kpi-baja-rotacion-sub">—</div>
+        </article>
+      </div>
+
+      <!-- Notas de Transparencia del Modelo de Datos -->
+      <div class="an-meta-notes">
+        <div class="an-meta-box">
+          <strong><i class="fas fa-circle-info" style="color:#d81b60"></i> Stock Físico vs. Stock Disponible</strong>
+          <code>Stock Disponible = StockActual - Reservas (0)</code>. El modelo actual no incluye tabla de reservas de clientes, por lo que las existencias físicas son 100% disponibles.
+        </div>
+        <div class="an-meta-box">
+          <strong><i class="fas fa-building-circle-check" style="color:#d81b60"></i> Bodega Central y Tránsito</strong>
+          SIGIPP opera sobre una bodega central única (Pink Poodle Boutique) e integra las unidades en tránsito de <code>dbo.OrdenCompra</code> y <code>dbo.DetalleOrdenCompra</code>.
+        </div>
+        <div class="an-meta-box">
+          <strong><i class="fas fa-calculator" style="color:#d81b60"></i> Criterio de Brecha y Sobrecarga</strong>
+          <code>dbo.Producto</code> define <code>StockMinimo</code> (sin <code>StockMaximo</code>). Se calcula la <em>Brecha para alcanzar stock mínimo</em> y se alerta baja rotación cuando la cobertura supera 90 días.
+        </div>
+      </div>
+
+      <!-- Visualizaciones 1 y 2: Estado General de Disponibilidad y Ranking de Productos Críticos -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <h3><i class="fas fa-chart-pie" style="color:#d81b60"></i> Estado General de Disponibilidad del Inventario</h3>
+          <span class="fin-kicker">Clasificación mutuamente excluyente del catálogo evaluado</span>
+          <div class="fin-graph">
+            <canvas id="d4-chart-estados"></canvas>
+            <div class="fin-empty" id="d4-empty-estados">Sin productos para evaluar disponibilidad.</div>
+          </div>
+          <div class="an-mini-table-wrap">
+            <table class="an-mini-table">
+              <thead>
+                <tr>
+                  <th>Estado Operativo</th>
+                  <th>Productos</th>
+                  <th>% Catálogo</th>
+                </tr>
+              </thead>
+              <tbody id="d4-tabla-estados"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="fin-card">
+          <h3><i class="fas fa-triangle-exclamation" style="color:#d81b60"></i> Productos Críticos: Disponible vs. Mínimo y Tránsito</h3>
+          <span class="fin-kicker">Comparación directa de existencias frente al umbral mínimo y órdenes abiertas</span>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d4-chart-criticos"></canvas>
+            <div class="fin-empty" id="d4-empty-criticos">Excelente: no hay productos bajo stock mínimo ni en riesgo inmediato.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Lectura:</span>
+            Contrasta el stock disponible hoy (rosa) contra el stock mínimo requerido (naranja) y las unidades que ya vienen en camino en órdenes de compra (azul).
+          </p>
+        </article>
+      </div>
+
+      <!-- Visualizaciones 3 y 5: Riesgo por Días de Cobertura y Tendencia Histórica de Críticos -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <h3><i class="fas fa-stopwatch" style="color:#d81b60"></i> Riesgo de Desabastecimiento por Días de Cobertura</h3>
+          <span class="fin-kicker" id="d4-cobertura-kicker">Días estimados antes de agotamiento al ritmo actual de demanda</span>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d4-chart-cobertura"></canvas>
+            <div class="fin-empty" id="d4-empty-cobertura">No hay productos con consumo registrado en el horizonte para estimar cobertura.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Fórmula:</span>
+            <code>Días de Cobertura = Stock Disponible / Consumo Promedio Diario (Ventas + Grooming)</code>. Permite detectar quiebres antes de tocar el stock mínimo.
+          </p>
+        </article>
+
+        <article class="fin-card">
+          <h3><i class="fas fa-chart-line" style="color:#d81b60"></i> Evolución Histórica Real de Productos Críticos</h3>
+          <span class="fin-kicker">Reconstruida al cierre de los últimos 6 meses mediante StockResultante</span>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d4-chart-tendencia"></canvas>
+            <div class="fin-empty" id="d4-empty-tendencia">Sin historial suficiente para reconstruir cierres mensuales.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Trazabilidad:</span>
+            Reconstruye el saldo exacto de cada producto al cierre de cada mes a partir de <code>dbo.MovimientoInventario.StockResultante</code>.
+          </p>
+        </article>
+      </div>
+
+      <!-- Visualización 4: Disponibilidad por Categoría y por Proveedor (Bodega Central Única) -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <h3><i class="fas fa-sitemap" style="color:#d81b60"></i> Estado de Disponibilidad por Categoría</h3>
+          <span class="fin-kicker">Distribución de salud de stock en Bodega Central · Pink Poodle</span>
+          <div class="fin-graph fin-graph-large">
+            <canvas id="d4-chart-categorias"></canvas>
+            <div class="fin-empty" id="d4-empty-categorias">Sin categorías para mostrar.</div>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Lectura:</span>
+            Permite identificar qué líneas de negocio concentran los productos agotados, en alerta o con sobreacumulación sin rotación.
+          </p>
+        </article>
+
+        <article class="fin-card">
+          <h3><i class="fas fa-truck-field" style="color:#d81b60"></i> Abastecimiento y Brechas por Proveedor Asociado</h3>
+          <span class="fin-kicker">Agrupación según proveedor de última entrada u orden de compra activa</span>
+          <div class="an-mini-table-wrap" style="max-height:310px">
+            <table class="an-mini-table">
+              <thead>
+                <tr>
+                  <th>Proveedor</th>
+                  <th>Prod.</th>
+                  <th>Críticos</th>
+                  <th>En Tránsito</th>
+                  <th>Brecha Mín.</th>
+                  <th>Costo Est. Brecha</th>
+                </tr>
+              </thead>
+              <tbody id="d4-tabla-proveedores"></tbody>
+            </table>
+          </div>
+          <p class="fin-help">
+            <span class="fin-help-label">Acción:</span>
+            Facilita consolidar órdenes de compra por proveedor priorizando aquellos que abastecen varios artículos críticos.
+          </p>
+        </article>
+      </div>
+
+      <!-- Visualización 6: Tabla de Prioridad de Reposición y Brechas de Abastecimiento -->
+      <article class="fin-card">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-clipboard-list" style="color:#d81b60"></i> Matriz de Prioridad de Reposición y Brechas de Abastecimiento</h3>
+            <span class="fin-kicker">Priorización P1 a P5 combinando estado contra el mínimo, órdenes en tránsito y velocidad de consumo diario</span>
+          </div>
+        </div>
+
+        <div class="an-table-toolbar">
+          <div class="an-table-controls">
+            <label class="fin-filter-label" style="margin:0" for="d4-tabla-prioridad">Prioridad:</label>
+            <select class="an-select-inline" id="d4-tabla-prioridad">
+              <option value="todas">Todas las prioridades (P1–P5)</option>
+              <option value="P1">P1 · Urgente (Sin stock)</option>
+              <option value="P2">P2 · Crítico (Bajo mínimo sin cubrir)</option>
+              <option value="P3">P3 · En Tránsito / Preventivo ≤ 15d</option>
+              <option value="P4">P4 · Seguimiento (Cobertura 16–30d)</option>
+              <option value="P5">P5 · Abastecido</option>
+            </select>
+
+            <label class="fin-filter-label" style="margin:0" for="d4-tabla-orden">Ordenar por:</label>
+            <select class="an-select-inline" id="d4-tabla-orden">
+              <option value="prioridadAsc">Mayor Prioridad Operativa (P1 → P5)</option>
+              <option value="brechaDesc">Mayor Brecha para Stock Mínimo</option>
+              <option value="coberturaAsc">Menor Cobertura Estimada (Días)</option>
+              <option value="consumoDesc">Mayor Consumo Diario</option>
+              <option value="stockAsc">Menor Stock Disponible</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="an-table-scroll">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Prioridad</th>
+                <th>Producto / SKU / Categoría</th>
+                <th>Proveedor Asociado</th>
+                <th>Disponible (Fís/Res)</th>
+                <th>Mínimo / Dif.</th>
+                <th>En Tránsito (OC)</th>
+                <th>Brecha para Mínimo</th>
+                <th>Costo Est. Brecha</th>
+                <th>Consumo Diario</th>
+                <th>Cobertura Est.</th>
+                <th>Estado Disponibilidad</th>
+                <th>Justificación y Acción</th>
+              </tr>
+            </thead>
+            <tbody id="d4-tabla-reposicion"></tbody>
+          </table>
+        </div>
+
+        <div class="an-pagination">
+          <span id="d4-paginacion-info">Mostrando 0 de 0 productos</span>
+          <div class="an-page-btns">
+            <button type="button" class="an-page-btn" id="d4-prev-page"><i class="fas fa-chevron-left"></i> Anterior</button>
+            <button type="button" class="an-page-btn" id="d4-next-page">Siguiente <i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="panel-5" class="dashboard-panel" role="tabpanel" hidden>
+  <div class="an-shell">
+    <aside class="fin-filters">
+      <div class="fin-filters-title">
+        <i class="fas fa-filter"></i>Filtros
+      </div>
+      <form id="d5-form">
+        <div class="an-quick-row" role="group" aria-label="Períodos rápidos">
+          <button type="button" class="an-quick-btn d5-quick-btn" data-days="30">30d</button>
+          <button type="button" class="an-quick-btn d5-quick-btn" data-days="90">90d</button>
+          <button type="button" class="an-quick-btn d5-quick-btn" data-days="180">6m</button>
+          <button type="button" class="an-quick-btn d5-quick-btn" data-days="365">12m</button>
+        </div>
+        <div class="fin-filters-fields">
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d5-desde">Fecha inicial</label>
+            <input class="fin-input" type="date" id="d5-desde" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d5-hasta">Fecha final</label>
+            <input class="fin-input" type="date" id="d5-hasta" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d5-categoria">Categoría</label>
+            <select class="fin-input" id="d5-categoria">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+        </div>
+        <button class="fin-apply" type="button" id="d5-reset">
+          <i class="fas fa-rotate-left"></i> Limpiar Filtros
+        </button>
+        <div class="fin-loading" id="d5-loading" role="status"></div>
+      </form>
+      <p class="fin-filter-note">
+        Al cambiar la categoría o las fechas, los indicadores y gráficos se actualizan al instante, sin recargar la página.
+      </p>
+    </aside>
+
+    <div>
+      <header class="fin-header">
+        <div>
+          <h2 class="fin-title">Rotación y Consumo de Inventario</h2>
+          <p class="fin-subtitle">Valor del stock, productos con mayor rotación, menor movimiento y consumo mensual para planificar el abastecimiento.</p>
+        </div>
+        <span class="fin-tag">Panel del CEO · Pink Poodle</span>
+      </header>
+
+      <div id="d5-warning" class="fin-warning" role="alert"></div>
+      <p id="d5-aplicados" class="fin-aplicados" aria-live="polite">Cargando indicadores…</p>
+
+      <!-- KPIs principales -->
+      <div class="an-metrics-4">
+        <article class="fin-metric" title="Suma de precio de venta × existencias de los productos activos">
+          <span class="fin-metric-icon"><i class="fas fa-coins"></i></span>
+          <div class="fin-metric-label">Valor Total del Inventario</div>
+          <output class="fin-metric-number" id="d5-kpi-valor">—</output>
+          <div class="fin-metric-small" id="d5-kpi-valor-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos activos incluidos en el filtro de categoría">
+          <span class="fin-metric-icon"><i class="fas fa-boxes-stacked"></i></span>
+          <div class="fin-metric-label">Productos Activos</div>
+          <output class="fin-metric-number" id="d5-kpi-activos">—</output>
+          <div class="fin-metric-small" id="d5-kpi-activos-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Productos activos con existencias iguales o inferiores al stock mínimo">
+          <span class="fin-metric-icon"><i class="fas fa-triangle-exclamation"></i></span>
+          <div class="fin-metric-label">Alertas de Stock Mínimo</div>
+          <output class="fin-metric-number" id="d5-kpi-alertas">—</output>
+          <div class="fin-metric-small" id="d5-kpi-alertas-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Unidades de salida por demanda real (venta en tienda y servicios) en el período">
+          <span class="fin-metric-icon"><i class="fas fa-chart-line"></i></span>
+          <div class="fin-metric-label">Consumo del Período</div>
+          <output class="fin-metric-number" id="d5-kpi-consumo">—</output>
+          <div class="fin-metric-small" id="d5-kpi-consumo-sub">—</div>
+        </article>
+      </div>
+
+      <!-- Primer vistazo: productos en alerta de stock mínimo -->
+      <article class="fin-card an-card-alert">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-triangle-exclamation" style="color:#ef6c00"></i> Productos en alerta de stock mínimo</h3>
+            <span class="fin-kicker" id="d5-alertas-kicker">Ordenados del menor stock al mayor</span>
+          </div>
+          <a class="an-link-btn" href="/06_Inventario_Entrada.html"><i class="fas fa-arrow-down"></i> Registrar entrada de mercancía</a>
+        </div>
+        <div class="an-table-scroll an-scroll-y">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Stock actual</th>
+                <th>Stock mínimo</th>
+                <th>Faltan</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="d5-tabla-alertas">
+              <tr><td colspan="6" class="an-empty-cell">Cargando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="an-note-small" id="d5-alertas-nota"></p>
+      </article>
+
+      <!-- Mayor rotación y menor movimiento -->
+      <div class="an-grid-2">
+        <article class="fin-card">
+          <h3><i class="fas fa-ranking-star" style="color:#d81b60"></i> Top 5 con mayor rotación</h3>
+          <span class="fin-kicker">Unidades de salida por demanda real en el período</span>
+          <div class="fin-graph">
+            <canvas id="d5-chart-rotacion"></canvas>
+            <div class="fin-empty" id="d5-empty-rotacion">Sin salidas por venta o servicio en el período.</div>
+          </div>
+        </article>
+        <article class="fin-card">
+          <h3><i class="fas fa-arrow-trend-down" style="color:#546e7a"></i> Top 5 con menor movimiento</h3>
+          <span class="fin-kicker">Productos con actividad, pero con pocas unidades movidas (entradas + salidas)</span>
+          <div class="fin-graph">
+            <canvas id="d5-chart-menor"></canvas>
+            <div class="fin-empty" id="d5-empty-menor">Sin movimientos registrados en el período.</div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Consumo mensual -->
+      <article class="fin-card">
+        <h3><i class="fas fa-chart-column" style="color:#d81b60"></i> Consumo mensual</h3>
+        <span class="fin-kicker" id="d5-rango-consumo">Entradas y salidas por mes</span>
+        <div class="fin-graph fin-graph-large">
+          <canvas id="d5-chart-consumo"></canvas>
+          <div class="fin-empty" id="d5-empty-consumo">No se registraron movimientos en el rango seleccionado.</div>
+        </div>
+        <p class="fin-help">
+          <span class="fin-help-label">Lectura:</span>
+          Compara por mes las unidades que ingresaron a bodega frente a las unidades que salieron. Si las salidas superan de forma sostenida a las entradas, el stock se está agotando.
+        </p>
+      </article>
+
+      <!-- Productos sin movimiento -->
+      <article class="fin-card">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-hourglass-half" style="color:#546e7a"></i> Productos sin movimiento</h3>
+            <span class="fin-kicker" id="d5-sin-mov-kicker">Activos sin entradas ni salidas en el período</span>
+          </div>
+        </div>
+        <div class="an-table-scroll">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Stock actual</th>
+                <th>Último movimiento</th>
+              </tr>
+            </thead>
+            <tbody id="d5-tabla-sin-mov">
+              <tr><td colspan="4" class="an-empty-cell">Cargando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="panel-6" class="dashboard-panel" role="tabpanel" hidden>
+  <div class="an-shell">
+    <aside class="fin-filters">
+      <div class="fin-filters-title">
+        <i class="fas fa-file-lines"></i>Parámetros del reporte
+      </div>
+      <form id="d6-form" novalidate>
+        <div class="fin-filters-fields">
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d6-desde">Fecha inicial</label>
+            <input class="fin-input" type="date" id="d6-desde" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d6-hasta">Fecha final</label>
+            <input class="fin-input" type="date" id="d6-hasta" required>
+          </div>
+          <div class="fin-field">
+            <label class="fin-filter-label" for="d6-tipo">Tipo de movimiento</label>
+            <select class="fin-input" id="d6-tipo">
+              <option value="entradas-salidas">Entradas y salidas</option>
+              <option value="entrada">Solo entradas</option>
+              <option value="salida">Solo salidas</option>
+              <option value="ajuste">Solo ajustes de conteo</option>
+              <option value="todos">Todos los movimientos</option>
+            </select>
+          </div>
+        </div>
+        <button class="fin-apply" type="submit" id="d6-generar">
+          <i class="fas fa-play"></i> Generar Reporte
+        </button>
+        <button class="fin-apply secondary" type="button" id="d6-exportar">
+          <i class="fas fa-file-csv"></i> Exportar CSV
+        </button>
+        <div class="fin-loading" id="d6-loading" role="status"></div>
+      </form>
+      <p class="fin-filter-note">
+        La fecha inicial debe ser anterior o igual a la fecha final. El archivo CSV incluye todos los registros del rango, no solo la página visible, y se abre directamente en Excel.
+      </p>
+    </aside>
+
+    <div>
+      <header class="fin-header">
+        <div>
+          <h2 class="fin-title">Reportes Históricos de Movimientos</h2>
+          <p class="fin-subtitle">Entradas y salidas por rango de fechas, con su responsable, para auditar las variaciones de existencias.</p>
+        </div>
+        <span class="fin-tag">Auditoría operativa · Administrador</span>
+      </header>
+
+      <div id="d6-warning" class="fin-warning" role="alert"></div>
+      <p id="d6-aplicados" class="fin-aplicados" aria-live="polite">Selecciona un rango de fechas y presiona «Generar Reporte».</p>
+
+      <div class="an-metrics-4">
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-list-check"></i></span>
+          <div class="fin-metric-label">Registros en el Período</div>
+          <output class="fin-metric-number" id="d6-kpi-registros">—</output>
+          <div class="fin-metric-small" id="d6-kpi-registros-sub">—</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-arrow-down"></i></span>
+          <div class="fin-metric-label">Unidades Ingresadas</div>
+          <output class="fin-metric-number" id="d6-kpi-entradas">—</output>
+          <div class="fin-metric-small" id="d6-kpi-entradas-sub">—</div>
+        </article>
+        <article class="fin-metric">
+          <span class="fin-metric-icon"><i class="fas fa-arrow-up"></i></span>
+          <div class="fin-metric-label">Unidades de Salida</div>
+          <output class="fin-metric-number" id="d6-kpi-salidas">—</output>
+          <div class="fin-metric-small" id="d6-kpi-salidas-sub">—</div>
+        </article>
+        <article class="fin-metric" title="Entradas − salidas ± diferencia de ajustes de conteo">
+          <span class="fin-metric-icon"><i class="fas fa-scale-balanced"></i></span>
+          <div class="fin-metric-label">Movimiento Neto</div>
+          <output class="fin-metric-number" id="d6-kpi-neto">—</output>
+          <div class="fin-metric-small" id="d6-kpi-neto-sub">—</div>
+        </article>
+      </div>
+
+      <article class="fin-card">
+        <div class="an-card-header-flex">
+          <div>
+            <h3><i class="fas fa-table-list" style="color:#d81b60"></i> Detalle de movimientos</h3>
+            <span class="fin-kicker">Ordenado por fecha, del más reciente al más antiguo</span>
+          </div>
+        </div>
+        <div class="an-table-scroll">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Producto</th>
+                <th>Tipo</th>
+                <th>Cantidad</th>
+                <th>Motivo</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+            <tbody id="d6-tabla">
+              <tr><td colspan="6" class="an-empty-cell">Presiona «Generar Reporte» para ver los movimientos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="an-pagination">
+          <span id="d6-paginacion-info">Mostrando 0 de 0 registros</span>
+          <div class="an-page-btns">
+            <button type="button" class="an-page-btn" id="d6-prev-page" disabled><i class="fas fa-chevron-left"></i> Anterior</button>
+            <button type="button" class="an-page-btn" id="d6-next-page" disabled>Siguiente <i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/dashboard-analitica.js"></script>
+<script>
+const $$ = id => document.getElementById(id);
+
+const moneda = new Intl.NumberFormat('es-CR', {
+    style: 'currency',
+    currency: 'CRC',
+    maximumFractionDigits: 0
+});
+
+const graficos = {};
+
+let inicioFinanzas = false;
+let ultimaConsulta = 0;
+let controladorFinanzas = null;
+let temporizador = null;
+
+const fechaLocal = f =>
+    `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+
+const mesLocal = f => fechaLocal(f).slice(0, 7);
+const fechaParse = texto => new Date(`${texto}T12:00:00`);
+
+const sumarDias = (f, d) => {
+    let r = new Date(f);
+    r.setDate(r.getDate() + d);
+    return r;
+};
+
+const numero = n =>
+    Number.isFinite(Number(n)) ? Number(n) : 0;
+
+function crearCelda(fila, valor) {
+    const td = fila.insertCell();
+    td.textContent = valor;
+    return td;
+}
+
+function tablaVacia(id, cols, mensaje) {
+    const fila = $$(id).insertRow();
+    const celda = fila.insertCell();
+    celda.colSpan = cols;
+    celda.textContent = mensaje;
+}
+
+async function cargarGeneral() {
+    try {
+        const r = await fetch('/api/dashboard/resumen', {
+            cache: 'no-store'
+        });
+
+        if (r.status === 401) {
+            location.href = '/login.html';
+            return;
+        }
+
+        if (!r.ok) {
+            throw Error('Error al consultar el resumen');
+        }
+
+        const d = await r.json();
+
+        $$('kpiValor').textContent = moneda.format(d.valorInventario || 0);
+        $$('kpiProductos').textContent = d.totalActivos || 0;
+        $$('kpiAlertas').textContent = d.totalAlertas || 0;
+        $$('kpiMovimientos').textContent = d.movimientosMes || 0;
+
+        $$('kpiTrend1').textContent = 'Valor actualizado';
+        $$('kpiTrend2').textContent = `${d.totalActivos || 0} productos activos`;
+        $$('kpiTrend4').textContent = 'Mes actual';
+
+        $$('lastUpdate').textContent = new Date().toLocaleString('es-CR');
+        $$('notifCount').textContent = d.totalAlertas || 0;
+        $$('stockAlert').style.display = d.totalAlertas ? 'flex' : 'none';
+        $$('alertCountText').textContent = `${d.totalAlertas || 0} productos`;
+
+        $$('tablaAlertas').replaceChildren();
+        $$('tablaMovimientos').replaceChildren();
+
+        for (const p of d.alertas || []) {
+            const f = $$('tablaAlertas').insertRow();
+            crearCelda(f, `${p.nombre} (${p.sku})`);
+            crearCelda(f, p.stockActual);
+            crearCelda(f, p.stockMinimo);
+            crearCelda(f, p.stockActual ? 'Bajo mínimo' : 'Sin stock');
+        }
+
+        for (const m of d.movimientosRecientes || []) {
+            const f = $$('tablaMovimientos').insertRow();
+            crearCelda(f, new Date(m.fecha).toLocaleDateString('es-CR'));
+            crearCelda(f, m.producto);
+            crearCelda(f, m.tipoMovimiento);
+            crearCelda(f, m.cantidad);
+        }
+
+        if (!$$('tablaAlertas').rows.length) {
+            tablaVacia('tablaAlertas', 4, 'Sin alertas');
+        }
+
+        if (!$$('tablaMovimientos').rows.length) {
+            tablaVacia('tablaMovimientos', 4, 'Sin movimientos');
+        }
+
+        if (typeof Chart !== 'undefined') {
+            graficos.generalCategorias?.destroy();
+            graficos.generalStock?.destroy();
+
+            graficos.generalCategorias = new Chart($$('graficoCategorias'), {
+                type: 'doughnut',
+                data: {
+                    labels: (d.distribucionCategorias || []).map(x => x.categoria),
+                    datasets: [{
+                        data: (d.distribucionCategorias || []).map(x => x.cantidad),
+                        backgroundColor: [
+                            '#d81b60', '#2e7d32', '#f57c00',
+                            '#3949ab', '#00838f', '#8e24aa', '#607d8b'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            graficos.generalStock = new Chart($$('graficoStock'), {
+                type: 'bar',
+                data: {
+                    labels: (d.nivelesStock || []).map(x => x.nombre),
+                    datasets: [
+                        {
+                            label: 'Stock actual',
+                            data: (d.nivelesStock || []).map(x => x.stockActual),
+                            backgroundColor: '#d81b60'
+                        },
+                        {
+                            label: 'Stock mínimo',
+                            data: (d.nivelesStock || []).map(x => x.stockMinimo),
+                            backgroundColor: '#f57c00'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function cargarUsuario() {
+    try {
+        const r = await fetch('/api/auth/user');
+
+        if (r.status === 401) {
+            location.href = '/login.html';
+            return;
+        }
+
+        if (!r.ok) return;
+
+        const d = await r.json();
+
+        $$('userName').textContent = d.nombre || 'Usuario';
+        $$('userRole').textContent = d.rol || '';
+
+        $$('userAvatar').textContent =
+            (d.nombre || 'U')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(x => x[0])
+                .join('')
+                .toUpperCase();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function iniciarFechas() {
+    const m = mesLocal(new Date());
+
+    for (const id of ['fin-desde', 'fin-hasta']) {
+        $$(id).min = '2024-01';
+        $$(id).max = m;
+        $$(id).value = m;
+    }
+}
+
+function aplicarPronto() {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(aplicarFinanzas, 150);
+}
+
+function cambiarMes(cual) {
+    const a = $$('fin-desde');
+    const b = $$('fin-hasta');
+
+    if (
+        !/^\d{4}-\d{2}$/.test(a.value) ||
+        !/^\d{4}-\d{2}$/.test(b.value)
+    ) {
+        return;
+    }
+
+    if (a.value > b.value) {
+        if (cual === 'fin-desde') {
+            b.value = a.value;
+        } else {
+            a.value = b.value;
+        }
+    }
+
+    aplicarPronto();
+}
+
+function inicializarFinanzas() {
+    if (inicioFinanzas) return;
+
+    inicioFinanzas = true;
+    iniciarFechas();
+
+    for (const id of ['fin-desde', 'fin-hasta']) {
+        $$(id).addEventListener('change', () => cambiarMes(id));
+        $$(id).addEventListener('input', () => cambiarMes(id));
+    }
+
+    $$('fin-categoria').addEventListener('change', aplicarPronto);
+    $$('fin-categoria').addEventListener('input', aplicarPronto);
+
+    $$('fin-reset').addEventListener('click', () => {
+        iniciarFechas();
+        $$('fin-categoria').value = 'todas';
+        aplicarPronto();
+    });
+
+    $$('fin-form').addEventListener('submit', e => e.preventDefault());
+}
+
+function aviso(m) {
+    $$('fin-warning').textContent = m;
+    $$('fin-warning').style.display = m ? 'block' : 'none';
+}
+
+function limpiarFinanzas() {
+    for (const id of [
+        'fin-inventario',
+        'fin-costos',
+        'fin-ventas',
+        'fin-margen',
+        'fin-proyeccion'
+    ]) {
+        $$(id).textContent = '—';
+    }
+
+    for (const id of ['evolucion', 'productos', 'pronostico']) {
+        graficos[id]?.destroy();
+        graficos[id] = null;
+        vacio(id, true);
+    }
+
+    $$('fin-estado').textContent = 'Sin datos';
+    $$('fin-estado').className = 'fin-status sin-datos';
+    $$('fin-conclusion').textContent = 'No hay datos del filtro solicitado.';
+}
+
+function vacio(nombre, mostrar) {
+    $$('fin-empty-' + nombre).classList.toggle('visible', mostrar);
+}
+
+function grafico(nombre, id, config) {
+    graficos[nombre]?.destroy();
+
+    if (typeof Chart !== 'undefined') {
+        graficos[nombre] = new Chart($$(id), config);
+    }
+}
+
+const etiquetaN = e =>
+    Math.abs(Number(e)) >= 1000000
+        ? `₡${(Number(e) / 1000000).toFixed(1)} M`
+        : Math.abs(Number(e)) >= 1000
+            ? `₡${Math.round(Number(e) / 1000)} mil`
+            : `₡${e}`;
+
+function opcionesLineal() {
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        },
+        plugins: {
+            legend: {
+                position: 'bottom'
+            },
+            tooltip: {
+                callbacks: {
+                    label: c =>
+                        `${c.dataset.label}: ${moneda.format(
+                            c.chart.options.indexAxis === 'y'
+                                ? c.parsed.x
+                                : c.parsed.y
+                        )}`
+                }
+            }
+        },
+        scales: {
+            x: {
+                ticks: {
+                    maxTicksLimit: 12,
+                    autoSkip: true
+                },
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: etiquetaN
+                }
+            }
+        }
+    };
+}
+
+function agrupar(dias) {
+    const tipo =
+        dias.length <= 45 ? 'dia' :
+        dias.length <= 150 ? 'semana' : 'mes';
+
+    const desde = dias.length
+        ? fechaParse(dias[0].fecha)
+        : new Date();
+
+    const resultado = new Map();
+
+    for (const d of dias) {
+        const f = fechaParse(d.fecha);
+        let clave;
+        let etiqueta;
+
+        if (tipo === 'dia') {
+            clave = d.fecha;
+            etiqueta = f.toLocaleDateString('es-CR', {
+                day: '2-digit',
+                month: 'short'
+            });
+        } else if (tipo === 'semana') {
+            const semana = Math.floor(
+                Math.round((f - desde) / 86400000) / 7
+            );
+
+            clave = String(semana);
+            etiqueta = `Semana ${semana + 1}`;
+        } else {
+            clave = d.fecha.slice(0, 7);
+            etiqueta = f.toLocaleDateString('es-CR', {
+                month: 'short',
+                year: '2-digit'
+            });
+        }
+
+        if (!resultado.has(clave)) {
+            resultado.set(clave, {
+                etiqueta,
+                ventas: 0,
+                costos: 0,
+                margen: 0
+            });
+        }
+
+        const x = resultado.get(clave);
+
+        x.ventas += numero(d.ventas);
+        x.costos += numero(d.costoMercaderia);
+        x.margen = x.ventas - x.costos;
+    }
+
+    return [...resultado.values()];
+}
+
+function proyectar(dias, inicio, fin) {
+    const n = Math.round((fin - inicio) / 86400000) + 1;
+
+    if (n < 60) return null;
+
+    const ant = dias.filter(x => {
+        const f = fechaParse(x.fecha);
+        return f >= sumarDias(fin, -59) &&
+               f <= sumarDias(fin, -30);
+    });
+
+    const ult = dias.filter(x => {
+        const f = fechaParse(x.fecha);
+        return f >= sumarDias(fin, -29) &&
+               f <= fin;
+    });
+
+    if (
+        ant.length !== 30 ||
+        ult.length !== 30 ||
+        ant.filter(x => numero(x.ventas) > 0).length < 2 ||
+        ult.filter(x => numero(x.ventas) > 0).length < 2
+    ) {
+        return null;
+    }
+
+    const a = ant.reduce((s, x) => s + numero(x.ventas), 0);
+    const b = ult.reduce((s, x) => s + numero(x.ventas), 0);
+    const c = ult.reduce((s, x) => s + numero(x.costoMercaderia), 0);
+
+    if (!a || !b) return null;
+
+    const v = Math.max(
+        -0.12,
+        Math.min(0.12, (b / a - 1) * 0.35)
+    );
+
+    return {
+        ventas: [1, 2, 3].map(i => b * (1 + v) ** i),
+        margen: [1, 2, 3].map(i => (b - c) * (1 + v) ** i),
+        estado:
+            v > 0.035 ? 'favorable' :
+            v < -0.035 ? 'riesgo' : 'estable'
+    };
+}
+
+function mostrarFinanzas(d, inicio, fin) {
+    const k = d.indicadores || {};
+
+    for (const [id, campo] of [
+        ['fin-inventario', 'valorInventarioCosto'],
+        ['fin-costos', 'costoMercaderiaEstimada'],
+        ['fin-ventas', 'ventasEstimadas'],
+        ['fin-margen', 'gananciaBrutaEstimada']
+    ]) {
+        $$(id).textContent = moneda.format(numero(k[campo]));
+    }
+
+    $$('fin-fuente-precios').textContent =
+        d.preciosHistoricosDisponibles
+            ? 'Se usan costos y precios históricos estimados por período.'
+            : 'Se usan precios y costos vigentes como referencia.';
+
+    $$('fin-evolution-range').textContent =
+        `${inicio.toLocaleDateString('es-CR')} al ${fin.toLocaleDateString('es-CR')}`;
+
+    const dias = d.tendenciaDiaria || [];
+    const grupos = agrupar(dias);
+    const tieneVentas = numero(k.unidadesVendidas) > 0;
+
+    vacio('evolucion', !tieneVentas);
+
+    grafico('evolucion', 'fin-chart-evolucion', {
+        type: 'line',
+        data: {
+            labels: grupos.map(x => x.etiqueta),
+            datasets: [
+                {
+                    label: 'Ventas estimadas',
+                    data: grupos.map(x => x.ventas),
+                    borderColor: '#d81b60',
+                    backgroundColor: '#d81b60',
+                    tension: 0.2,
+                    pointRadius: grupos.length > 28 ? 0 : 3
+                },
+                {
+                    label: 'Costo de ventas',
+                    data: grupos.map(x => x.costos),
+                    borderColor: '#e98a35',
+                    backgroundColor: '#e98a35',
+                    tension: 0.2,
+                    pointRadius: grupos.length > 28 ? 0 : 3
+                }
+            ]
+        },
+        options: opcionesLineal()
+    });
+
+    const ranking = (d.productos || [])
+        .filter(x => numero(x.unidadesVendidas) > 0)
+        .sort((a, b) =>
+            numero(b.gananciaBrutaEstimada) -
+            numero(a.gananciaBrutaEstimada)
+        );
+
+    vacio('productos', ranking.length === 0);
+
+    $$('fin-productos-lienzo').style.height =
+        `${Math.max(255, ranking.length * 34 + 75)}px`;
+
+    const o = opcionesLineal();
+
+    o.indexAxis = 'y';
+    o.plugins.legend.display = false;
+
+    o.scales = {
+        x: {
+            beginAtZero: true,
+            ticks: {
+                callback: etiquetaN
+            }
+        },
+        y: {
+            ticks: {
+                font: { size: 10 }
+            },
+            grid: {
+                display: false
+            }
+        }
+    };
+
+    grafico('productos', 'fin-chart-productos', {
+        type: 'bar',
+        data: {
+            labels: ranking.map(x =>
+                x.nombre.length > 25
+                    ? x.nombre.slice(0, 25) + '…'
+                    : x.nombre
+            ),
+            datasets: [{
+                label: 'Margen bruto',
+                data: ranking.map(x =>
+                    numero(x.gananciaBrutaEstimada)
+                ),
+                backgroundColor: '#d81b60',
+                barThickness: 18,
+                borderRadius: 4
+            }]
+        },
+        options: o
+    });
+
+    const p = proyectar(dias, inicio, fin);
+
+    $$('fin-proyeccion').textContent = p
+        ? moneda.format(p.margen.reduce((s, x) => s + x, 0))
+        : '—';
+
+    const estado = $$('fin-estado');
+
+    estado.className = `fin-status ${p ? p.estado : 'sin-datos'}`;
+
+    estado.textContent = p
+        ? {
+            favorable: 'Favorable',
+            estable: 'Estable',
+            riesgo: 'En riesgo'
+        }[p.estado]
+        : 'Datos insuficientes';
+
+    $$('fin-conclusion').textContent = p
+        ? {
+            favorable: 'La tendencia reciente sugiere un crecimiento de ventas y margen.',
+            estable: 'Se observa una tendencia relativamente estable.',
+            riesgo: 'La tendencia reciente sugiere una reducción del margen bruto.'
+        }[p.estado]
+        : 'Se requieren al menos 60 días con ventas en ambos períodos de los últimos 30 días.';
+
+    const etiquetas = [
+        ...grupos.map(x => x.etiqueta),
+        '+30 días',
+        '+60 días',
+        '+90 días'
+    ];
+
+    const nulos = Array(
+        Math.max(0, grupos.length - 1)
+    ).fill(null);
+
+    const serie = (val, pron) => [
+        ...nulos,
+        grupos.length ? grupos.at(-1)[val] : null,
+        ...(p ? p[pron] : [null, null, null])
+    ];
+
+    vacio('pronostico', !tieneVentas);
+
+    grafico('pronostico', 'fin-chart-pronostico', {
+        type: 'line',
+        data: {
+            labels: etiquetas,
+            datasets: [
+                {
+                    label: 'Ventas históricas',
+                    data: [
+                        ...grupos.map(x => x.ventas),
+                        null, null, null
+                    ],
+                    borderColor: '#d81b60',
+                    pointRadius: 0
+                },
+                {
+                    label: 'Ventas proyectadas',
+                    data: serie('ventas', 'ventas'),
+                    borderColor: '#d81b60',
+                    borderDash: [6, 5]
+                },
+                {
+                    label: 'Margen histórico',
+                    data: [
+                        ...grupos.map(x => x.margen),
+                        null, null, null
+                    ],
+                    borderColor: '#20846d',
+                    pointRadius: 0
+                },
+                {
+                    label: 'Margen proyectado',
+                    data: serie('margen', 'margen'),
+                    borderColor: '#20846d',
+                    borderDash: [6, 5]
+                }
+            ]
+        },
+        options: opcionesLineal()
+    });
+
+    $$('fin-projection-range').textContent =
+        `Histórico y proyección hasta ${sumarDias(fin, 90).toLocaleDateString('es-CR')}`;
+}
+
+async function aplicarFinanzas() {
+    const desde = $$('fin-desde').value;
+    const hasta = $$('fin-hasta').value;
+    const categoria = $$('fin-categoria').value;
+
+    const version = ++ultimaConsulta;
+
+    controladorFinanzas?.abort();
+    controladorFinanzas = null;
+
+    if (
+        !/^\d{4}-\d{2}$/.test(desde) ||
+        !/^\d{4}-\d{2}$/.test(hasta)
+    ) {
+        aviso('Selecciona ambos meses.');
+        limpiarFinanzas();
+        return;
+    }
+
+    const [ai, mi] = desde.split('-').map(Number);
+    const [af, mf] = hasta.split('-').map(Number);
+
+    const inicio = new Date(ai, mi - 1, 1, 12);
+
+    const fin = new Date(
+        Math.min(
+            new Date(af, mf, 0, 12).getTime(),
+            fechaParse(fechaLocal(new Date())).getTime()
+        )
+    );
+
+    if (inicio > fin) {
+        aviso('El mes inicial no puede ser posterior al mes final ni ser futuro.');
+        limpiarFinanzas();
+        return;
+    }
+
+    aviso('');
+
+    $$('fin-loading').textContent = 'Actualizando…';
+    $$('fin-aplicados').textContent = 'Consultando filtros…';
+
+    const controller = new AbortController();
+    controladorFinanzas = controller;
+
+    try {
+        const params = new URLSearchParams({
+            desde: fechaLocal(inicio),
+            hasta: fechaLocal(fin)
+        });
+
+        if (categoria !== 'todas') {
+            params.set('categoria', categoria);
+        }
+
+        const r = await fetch(
+            `/api/finanzas/resumen?${params}`,
+            {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                signal: controller.signal
+            }
+        );
+
+        if (r.status === 401) {
+            location.href = '/login.html';
+            return;
+        }
+
+        const d = await r.json().catch(() => null);
+
+        if (!r.ok) {
+            throw Error(
+                d?.message || 'Error al consultar información financiera'
+            );
+        }
+
+        if (version !== ultimaConsulta) return;
+
+        if (
+            !d?.filtroAplicado ||
+            d.filtroAplicado.categoria !== categoria
+        ) {
+            throw Error(
+                'El backend no confirmó la categoría. Sustituye también 13_FinanzasController.cs y reinicia el proyecto.'
+            );
+        }
+
+        if (
+            categoria !== 'todas' &&
+            (d.productos || []).some(
+                p => p.categoria !== categoria
+            )
+        ) {
+            throw Error(
+                'El backend devolvió productos de otra categoría.'
+            );
+        }
+
+        $$('fin-aplicados').textContent =
+            `Categoría: ${categoria === 'todas' ? 'Todas las categorías' : categoria}` +
+            ` · ${inicio.toLocaleDateString('es-CR')} al ${fin.toLocaleDateString('es-CR')}` +
+            ` · ${d.filtroAplicado.totalProductos} productos`;
+
+        mostrarFinanzas(d, inicio, fin);
+    } catch (e) {
+        if (
+            version !== ultimaConsulta ||
+            e.name === 'AbortError'
+        ) {
+            return;
+        }
+
+        aviso(e.message);
+        $$('fin-aplicados').textContent =
+            'No fue posible aplicar los filtros.';
+
+        limpiarFinanzas();
+        console.error(e);
+    } finally {
+        if (version === ultimaConsulta) {
+            $$('fin-loading').textContent = '';
+            controladorFinanzas = null;
+        }
+    }
+}
+
+function activar(nombre) {
+    if (
+        !['general', 'financiero', '3', '4', '5', '6'].includes(nombre)
+    ) {
+        nombre = 'general';
+    }
+
+    for (const t of document.querySelectorAll('.dashboard-tab')) {
+        t.setAttribute(
+            'aria-selected',
+            String(t.dataset.dashboard === nombre)
+        );
+    }
+
+    for (const p of document.querySelectorAll('.dashboard-panel')) {
+        p.hidden = p.id !== `panel-${nombre}`;
+    }
+
+    history.replaceState(null, '', '#' + nombre);
+
+    if (nombre === 'financiero') {
+        inicializarFinanzas();
+        aplicarPronto();
+    } else if (nombre === '3') {
+        window.SIGIPPAnalitica?.activarDashboard3();
+    } else if (nombre === '4') {
+        window.SIGIPPAnalitica?.activarDashboard4();
+    } else if (nombre === '5') {
+        window.SIGIPPAnalitica?.activarDashboard5();
+    } else if (nombre === '6') {
+        window.SIGIPPAnalitica?.activarDashboard6();
+    } else if (nombre === 'general') {
+        graficos.generalCategorias?.resize();
+        graficos.generalStock?.resize();
+    }
+}
+
+for (const t of document.querySelectorAll('.dashboard-tab')) {
+    t.addEventListener('click', () =>
+        activar(t.dataset.dashboard)
+    );
+}
+
+$$('sidebarToggle').addEventListener('click', () =>
+    $$('sidebar').classList.toggle('mobile-open')
+);
+
+$$('btnLogout').addEventListener('click', async e => {
+    e.preventDefault();
+
+    try {
+        await fetch('/api/auth/logout', {
+            method: 'POST'
+        });
+    } catch {}
+
+    location.href = '/login.html';
+});
+
+activar(location.hash.slice(1));
+cargarUsuario();
+cargarGeneral();
+</script>
+</body>
+</html>

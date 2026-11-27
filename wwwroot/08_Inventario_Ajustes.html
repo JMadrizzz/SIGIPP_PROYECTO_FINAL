@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conteo y ajustes | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display:none !important; }
+        .adjust-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr); gap:18px; align-items:start; }
+        .adjust-preview { padding:14px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:#f8f9fb; }
+        .adjust-preview-row { display:flex; justify-content:space-between; gap:10px; padding:7px 0; }
+        @media(max-width:800px) { .adjust-grid { grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-paw"></i></div><div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Inventario <span class="crumb-sep">/</span> <span class="current">Conteo físico y ajustes</span></div>
+            <div class="topnav-actions"><div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div></div></div>
+        </nav>
+        <main class="page-content">
+            <div class="page-header">
+                <div><h1 class="page-title">Conteo físico y ajuste</h1><p class="page-subtitle">Registra lo contado; al confirmar, el sistema guarda la diferencia como movimiento auditado.</p></div>
+                <a href="/05_Inventario_Movimientos.html" class="btn btn-secondary"><i class="fas fa-clock-rotate-left"></i> Ver movimientos</a>
+            </div>
+            <div class="alert alert-info"><i class="fas fa-circle-info"></i><div>El conteo solo modifica el inventario al confirmar. Se guardan el stock anterior, la diferencia, el motivo, el usuario y la fecha.</div></div>
+            <div class="alert alert-danger" id="error" role="alert" hidden></div>
+            <div class="alert alert-success" id="exito" role="status" hidden></div>
+            <div class="adjust-grid">
+                <section class="card">
+                    <div class="card-header"><h2 class="card-title"><i class="fas fa-scale-balanced"></i> Registrar conteo</h2></div>
+                    <form id="formAjuste" class="card-body">
+                        <div class="form-group">
+                            <label class="form-label" for="producto">Producto <span class="req">*</span></label>
+                            <select id="producto" class="form-control" required><option value="">Seleccione un producto</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stockContado">Cantidad contada físicamente <span class="req">*</span></label>
+                            <input id="stockContado" type="number" min="0" step="1" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="motivo">Motivo / observación <span class="req">*</span></label>
+                            <input id="motivo" type="text" maxlength="180" minlength="3" class="form-control" placeholder="Ej.: conteo físico, producto dañado, corrección" required>
+                        </div>
+                        <div class="adjust-preview" id="preview" hidden>
+                            <div class="adjust-preview-row"><span>Existencia del sistema</span><strong id="stockSistema">0</strong></div>
+                            <div class="adjust-preview-row"><span>Diferencia</span><strong id="diferencia">0</strong></div>
+                            <div class="adjust-preview-row"><span>Nueva existencia</span><strong id="stockNuevo">0</strong></div>
+                        </div>
+                        <div class="d-flex gap-8 justify-end mt-12">
+                            <button class="btn btn-primary" type="submit" id="btnGuardar"><i class="fas fa-check"></i> Confirmar conteo y ajuste</button>
+                        </div>
+                    </form>
+                </section>
+                <section class="card">
+                    <div class="card-header"><h2 class="card-title"><i class="fas fa-list-check"></i> Pasos</h2></div>
+                    <div class="card-body">
+                        <ol style="padding-left:20px;line-height:1.8">
+                            <li>Selecciona el producto y cuenta las unidades físicas.</li>
+                            <li>Compara la diferencia antes de guardar.</li>
+                            <li>Confirma para actualizar el stock y dejar registro.</li>
+                        </ol>
+                        <p class="text-muted fs-12">Si el conteo coincide, no se crea un movimiento. Los ajustes confirmados aparecen en el historial con motivo, responsable y stock resultante.</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+<script>
+(() => {
+    let productos = [];
+    const productoSelect = document.getElementById('producto');
+    const stockContado = document.getElementById('stockContado');
+
+    async function request(url, options = {}) {
+        const response = await fetch(url, options);
+        const text = await response.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; }
+        catch { throw new Error(`El endpoint ${url} respondió contenido no JSON (HTTP ${response.status}).`); }
+        if (response.status === 401) {
+            window.location.assign('/login.html');
+            throw new Error('La sesión expiró.');
+        }
+        if (!response.ok) throw new Error(data.message || `Solicitud fallida (HTTP ${response.status}).`);
+        return data;
+    }
+
+    function renderPreview() {
+        const producto = productos.find(item => String(item.idProducto) === productoSelect.value);
+        const preview = document.getElementById('preview');
+        if (!producto || stockContado.value === '') {
+            preview.hidden = true;
+            return;
+        }
+        const contado = Number(stockContado.value);
+        const diferencia = contado - producto.stockActual;
+        document.getElementById('stockSistema').textContent = producto.stockActual;
+        document.getElementById('diferencia').textContent = `${diferencia > 0 ? '+' : ''}${diferencia}`;
+        document.getElementById('stockNuevo').textContent = contado;
+        document.getElementById('diferencia').className = diferencia < 0 ? 'text-danger' : 'text-success';
+        preview.hidden = false;
+    }
+
+    async function cargarDatos() {
+        const [lista, usuario] = await Promise.all([
+            request('/api/productos'),
+            request('/api/auth/user')
+        ]);
+        productos = lista.filter(item => item.estado === 1);
+        productos.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.idProducto;
+            option.textContent = `${item.sku} · ${item.nombre} (stock: ${item.stockActual})`;
+            productoSelect.append(option);
+        });
+        document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+        document.getElementById('userRole').textContent = usuario.rol || '';
+        document.getElementById('userAvatar').textContent =
+            (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+    }
+
+    document.getElementById('formAjuste').addEventListener('submit', async event => {
+        event.preventDefault();
+        const producto = productos.find(item => String(item.idProducto) === productoSelect.value);
+        if (!producto) return;
+        const contado = Number(stockContado.value);
+        const diferencia = contado - producto.stockActual;
+        if (diferencia === 0) {
+            document.getElementById('error').textContent = 'El conteo coincide con la existencia del sistema; no hay ajuste que guardar.';
+            document.getElementById('error').hidden = false;
+            return;
+        }
+        if (!window.confirm(`¿Confirmar el conteo de ${contado} unidades? La existencia cambiará de ${producto.stockActual} a ${contado}.`))
+            return;
+
+        const boton = document.getElementById('btnGuardar');
+        boton.disabled = true;
+        document.getElementById('error').hidden = true;
+        document.getElementById('exito').hidden = true;
+        try {
+            const result = await request('/api/inventario/ajuste', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    idProducto: producto.idProducto,
+                    stockContado: contado,
+                    motivo: document.getElementById('motivo').value.trim()
+                })
+            });
+            document.getElementById('exito').textContent = result.message;
+            document.getElementById('exito').hidden = false;
+            await cargarProductos();
+            document.getElementById('formAjuste').reset();
+            document.getElementById('preview').hidden = true;
+        } catch (error) {
+            document.getElementById('error').textContent = error.message;
+            document.getElementById('error').hidden = false;
+        } finally {
+            boton.disabled = false;
+        }
+    });
+
+    async function cargarProductos() {
+        productos = (await request('/api/productos')).filter(item => item.estado === 1);
+        const selected = productoSelect.value;
+        productoSelect.replaceChildren(new Option('Seleccione un producto', ''));
+        productos.forEach(item => {
+            const option = new Option(`${item.sku} · ${item.nombre} (stock: ${item.stockActual})`, item.idProducto);
+            productoSelect.add(option);
+        });
+        if (productos.some(item => String(item.idProducto) === selected))
+            productoSelect.value = selected;
+        renderPreview();
+    }
+
+    productoSelect.addEventListener('change', () => {
+        stockContado.value = '';
+        renderPreview();
+    });
+    stockContado.addEventListener('input', renderPreview);
+    document.getElementById('sidebarToggle').addEventListener('click', () =>
+        document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        try { await fetch('/api/auth/logout', { method: 'POST' }); }
+        finally { window.location.assign('/login.html'); }
+    });
+    cargarDatos().catch(error => {
+        document.getElementById('error').textContent = error.message;
+        document.getElementById('error').hidden = false;
+    });
+})();
+</script>
+</body>
+</html>

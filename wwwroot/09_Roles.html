@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Roles | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display: none !important; }
+        .role-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .role-permissions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .user-modal { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.5); }
+        .user-modal-card { width:100%; max-width:760px; max-height:90vh; overflow-y:auto; background:var(--bg-white); border-radius:var(--radius); box-shadow:var(--shadow-md); }
+        .user-modal-header,.user-modal-footer { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border-color); }
+        .user-modal-footer { justify-content:flex-end; gap:8px; border-top:1px solid var(--border-color); border-bottom:0; }
+        .user-modal-body { padding:20px; }
+        .permission-option { display:flex; align-items:flex-start; gap:9px; padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:#fff; }
+        .permission-option input { margin-top:4px; accent-color:var(--pink-primary); }
+        .permission-option strong { display:block; font-size:12px; color:var(--dark-secondary); }
+        .permission-option small { display:block; margin-top:3px; color:var(--text-muted); font-size:11px; line-height:1.4; }
+        .role-actions { display:flex; gap:6px; white-space:nowrap; }
+        @media (max-width:700px) { .role-form-grid,.role-permissions { grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-paw"></i></div><div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item"><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/09_Roles.html" class="sidebar-item active"><i class="fas fa-user-shield"></i> Gestión de Roles</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Administración <span class="crumb-sep">/</span> <a href="/09_Usuarios.html">Usuarios</a> <span class="crumb-sep">/</span> <span class="current">Roles y permisos</span></div>
+            <div class="topnav-actions"><div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div></div></div>
+        </nav>
+
+        <main class="page-content">
+            <div class="alert alert-info"><i class="fas fa-shield-halved"></i><div>Los permisos se aplican en el servidor inmediatamente. El rol Administrador conserva acceso total; no se puede quitar ni eliminar.</div></div>
+            <div class="alert alert-danger" id="roleError" role="alert" hidden></div>
+            <div class="alert alert-success" id="roleSuccess" role="status" hidden></div>
+            <div class="page-header">
+                <div><h1 class="page-title">Roles y Permisos</h1><p class="page-subtitle">Cree roles personalizados y elija con precisión las acciones disponibles para sus usuarios.</p></div>
+                <div class="page-actions"><button class="btn btn-primary" type="button" id="btnNuevoRol"><i class="fas fa-plus"></i> Nuevo Rol</button></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-user-shield"></i> Roles configurados</div><span class="table-info" id="roleInfo">Cargando…</span></div>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Rol</th><th>Descripción</th><th>Usuarios</th><th>Permisos</th><th>Acciones</th></tr></thead>
+                    <tbody id="tbodyRoles"><tr><td colspan="5">Cargando roles…</td></tr></tbody>
+                </table></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="user-modal" id="modalRol" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+    <form class="user-modal-card" id="formRol">
+        <div class="user-modal-header"><h2 id="modalTitulo" style="font-size:16px"><i class="fas fa-user-shield" style="color:var(--pink-primary)"></i> Nuevo Rol</h2><button class="btn btn-sm btn-secondary" type="button" id="btnCerrar" aria-label="Cerrar"><i class="fas fa-xmark"></i></button></div>
+        <div class="user-modal-body">
+            <div class="role-form-grid">
+                <div class="form-group"><label class="form-label" for="rolNombre">Nombre del rol <span class="req">*</span></label><input class="form-control" id="rolNombre" maxlength="50" required></div>
+                <div class="form-group"><label class="form-label" for="rolDescripcion">Descripción</label><input class="form-control" id="rolDescripcion" maxlength="200"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Permisos</label>
+                <div class="role-permissions" id="listaPermisos"></div>
+                <small class="form-hint">Algunas acciones requieren permisos relacionados, que se seleccionan automáticamente.</small>
+            </div>
+        </div>
+        <div class="user-modal-footer"><button class="btn btn-secondary" type="button" id="btnCancelar">Cancelar</button><button class="btn btn-primary" type="submit" id="btnGuardar"><i class="fas fa-floppy-disk"></i> Guardar Rol</button></div>
+    </form>
+</div>
+
+<script>
+(() => {
+    let roles = [];
+    let permisosDisponibles = [];
+    let editandoId = null;
+    const modal = document.getElementById('modalRol');
+    const form = document.getElementById('formRol');
+
+    async function request(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...options.headers }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) window.location.assign('/login.html');
+        if (response.status === 403) throw new Error(data.message || 'No está autorizado para realizar esta acción.');
+        if (!response.ok) throw new Error(data.message || 'No fue posible completar la operación.');
+        return data;
+    }
+
+    function mensaje(id, texto) {
+        document.getElementById(id === 'roleError' ? 'roleSuccess' : 'roleError').hidden = true;
+        const aviso = document.getElementById(id);
+        aviso.textContent = texto;
+        aviso.hidden = false;
+    }
+
+    function renderizarRoles() {
+        const cuerpo = document.getElementById('tbodyRoles');
+        cuerpo.replaceChildren();
+        document.getElementById('roleInfo').textContent = `${roles.length} rol(es)`;
+        if (!roles.length) {
+            const row = cuerpo.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 5;
+            cell.textContent = 'No hay roles configurados.';
+            return;
+        }
+        roles.forEach(role => {
+            const row = cuerpo.insertRow();
+            const nombre = row.insertCell();
+            const fuerte = document.createElement('strong');
+            fuerte.textContent = role.nombre;
+            nombre.append(fuerte);
+            if (role.esSistema) {
+                const sistema = document.createElement('span');
+                sistema.className = 'badge badge-purple';
+                sistema.textContent = 'Sistema';
+                nombre.append(document.createTextNode(' '), sistema);
+            }
+            row.insertCell().textContent = role.descripcion || 'Sin descripción';
+            row.insertCell().textContent = role.usuariosAsignados;
+            row.insertCell().textContent = role.permisos.length;
+            const acciones = row.insertCell();
+            acciones.className = 'actions-cell';
+            const grupo = document.createElement('div');
+            grupo.className = 'role-actions';
+            const editar = document.createElement('button');
+            editar.type = 'button';
+            editar.className = 'btn btn-sm btn-secondary';
+            editar.title = 'Modificar rol y permisos';
+            editar.innerHTML = '<i class="fas fa-pen-to-square"></i>';
+            editar.addEventListener('click', () => abrirEdicion(role));
+            grupo.append(editar);
+            if (!role.esSistema) {
+                const eliminar = document.createElement('button');
+                eliminar.type = 'button';
+                eliminar.className = 'btn btn-sm btn-warning';
+                eliminar.title = role.usuariosAsignados ? 'Asigne los usuarios a otro rol antes de eliminar' : 'Eliminar rol';
+                eliminar.disabled = role.usuariosAsignados > 0;
+                eliminar.innerHTML = '<i class="fas fa-trash"></i>';
+                eliminar.addEventListener('click', () => eliminarRol(role));
+                grupo.append(eliminar);
+            }
+            acciones.append(grupo);
+        });
+    }
+
+    function renderizarPermisos(seleccionados = []) {
+        const listado = document.getElementById('listaPermisos');
+        listado.replaceChildren();
+        const rolSistema = roles.find(role => role.id === editandoId)?.esSistema === true;
+        permisosDisponibles.forEach(permission => {
+            const etiqueta = document.createElement('label');
+            etiqueta.className = 'permission-option';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'permisos';
+            checkbox.value = permission.code;
+            checkbox.checked = seleccionados.includes(permission.code);
+            if (permission.code === 'Users.Manage' || permission.code === 'Roles.Manage') {
+                checkbox.checked = rolSistema;
+                checkbox.disabled = true;
+            }
+            checkbox.addEventListener('change', () => aplicarDependencias(checkbox));
+            const detalle = document.createElement('span');
+            const nombre = document.createElement('strong');
+            nombre.textContent = permission.name;
+            const descripcion = document.createElement('small');
+            descripcion.textContent = permission.description || '';
+            detalle.append(nombre, descripcion);
+            etiqueta.append(checkbox, detalle);
+            listado.append(etiqueta);
+        });
+    }
+
+    function seleccionarPermiso(codigo) {
+        const checkbox = [...document.querySelectorAll('input[name="permisos"]')].find(input => input.value === codigo);
+        if (checkbox) checkbox.checked = true;
+    }
+
+    function aplicarDependencias(checkbox) {
+        if (checkbox.checked && ['Products.Manage', 'Inventory.Exit', 'Inventory.Adjust', 'Inventory.PurchasesManage'].includes(checkbox.value))
+            seleccionarPermiso('Products.View');
+        if (checkbox.checked && checkbox.value === 'Inventory.PurchasesManage')
+            seleccionarPermiso('Suppliers.View');
+        if (checkbox.checked && checkbox.value === 'Inventory.Entry') {
+            seleccionarPermiso('Products.View');
+            seleccionarPermiso('Suppliers.View');
+        }
+        if (!checkbox.checked && checkbox.value === 'Products.View') {
+            ['Products.Manage', 'Inventory.Entry', 'Inventory.Exit', 'Inventory.Adjust', 'Inventory.PurchasesManage'].forEach(codigo => {
+                const dependiente = [...document.querySelectorAll('input[name="permisos"]')].find(input => input.value === codigo);
+                if (dependiente) dependiente.checked = false;
+            });
+        }
+        if (!checkbox.checked && checkbox.value === 'Suppliers.View') {
+            ['Inventory.Entry', 'Inventory.PurchasesManage'].forEach(codigo => {
+                const dependiente = [...document.querySelectorAll('input[name="permisos"]')].find(input => input.value === codigo);
+                if (dependiente) dependiente.checked = false;
+            });
+        }
+    }
+
+    function abrirNuevo() {
+        editandoId = null;
+        form.reset();
+        document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-user-shield" style="color:var(--pink-primary)"></i> Nuevo Rol';
+        document.getElementById('rolNombre').disabled = false;
+        renderizarPermisos();
+        modal.hidden = false;
+        document.getElementById('rolNombre').focus();
+    }
+
+    function abrirEdicion(role) {
+        editandoId = role.id;
+        form.reset();
+        document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-user-pen" style="color:var(--pink-primary)"></i> Modificar Rol';
+        document.getElementById('rolNombre').value = role.nombre;
+        document.getElementById('rolDescripcion').value = role.descripcion || '';
+        document.getElementById('rolNombre').disabled = role.esSistema;
+        renderizarPermisos(role.permisos);
+        if (role.esSistema) {
+            document.querySelectorAll('input[name="permisos"]').forEach(input => {
+                input.checked = true;
+                input.disabled = true;
+            });
+        }
+        modal.hidden = false;
+    }
+
+    async function guardar(event) {
+        event.preventDefault();
+        const payload = {
+            nombre: document.getElementById('rolNombre').value.trim(),
+            descripcion: document.getElementById('rolDescripcion').value.trim() || null,
+            permisos: [...document.querySelectorAll('input[name="permisos"]:checked')].map(input => input.value)
+        };
+        try {
+            const endpoint = editandoId === null ? '/api/roles' : `/api/roles/${editandoId}`;
+            await request(endpoint, { method: editandoId === null ? 'POST' : 'PUT', body: JSON.stringify(payload) });
+            modal.hidden = true;
+            mensaje('roleSuccess', editandoId === null ? 'Rol creado correctamente.' : 'Rol actualizado correctamente.');
+            await cargarRoles();
+        } catch (error) {
+            mensaje('roleError', error.message);
+        }
+    }
+
+    async function eliminarRol(role) {
+        if (!window.confirm(`¿Eliminar el rol "${role.nombre}"? Esta acción no se puede deshacer.`)) return;
+        try {
+            const data = await request(`/api/roles/${role.id}`, { method: 'DELETE' });
+            mensaje('roleSuccess', data.message);
+            await cargarRoles();
+        } catch (error) {
+            mensaje('roleError', error.message);
+        }
+    }
+
+    async function cargarRoles() {
+        try {
+            const [rolesCargados, catalogo] = await Promise.all([
+                request('/api/roles'),
+                request('/api/roles/permisos')
+            ]);
+            roles = rolesCargados;
+            permisosDisponibles = catalogo;
+            renderizarRoles();
+        } catch (error) {
+            mensaje('roleError', error.message);
+        }
+    }
+
+    document.getElementById('btnNuevoRol').addEventListener('click', abrirNuevo);
+    document.getElementById('btnCerrar').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('btnCancelar').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('sidebarToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.assign('/login.html');
+    });
+    modal.addEventListener('click', event => { if (event.target === modal) modal.hidden = true; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') modal.hidden = true; });
+    form.addEventListener('submit', guardar);
+    fetch('/api/auth/user')
+        .then(response => {
+            if (!response.ok) throw new Error('No fue posible validar la sesión.');
+            return response.json();
+        })
+        .then(usuario => {
+            document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+            document.getElementById('userRole').textContent = usuario.rol || '';
+            document.getElementById('userAvatar').textContent = (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+        })
+        .catch(error => mensaje('roleError', error.message));
+    cargarRoles();
+})();
+</script>
+</body>
+</html>

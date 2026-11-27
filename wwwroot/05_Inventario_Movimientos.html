@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimientos de Inventario | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-paw"></i></div>
+            <div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item active"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">
+                Inventario <span class="crumb-sep">/</span> <span class="current">Historial de Movimientos</span>
+            </div>
+            <div class="topnav-actions">
+                <div class="user-menu">
+                    <div class="user-avatar" id="userAvatar">--</div>
+                    <div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="page-content">
+            <div class="page-header">
+                <div>
+                    <div class="page-title">Historial de Movimientos</div>
+                    <div class="page-subtitle">Registro de entradas, salidas y ajustes de inventario en tiempo real — HU-03 · HU-04 · HU-05</div>
+                </div>
+                <div class="page-actions">
+                    <a href="/08_Inventario_Ajustes.html" class="btn btn-warning">
+                        <i class="fas fa-scale-balanced"></i> Conteo / Ajuste
+                    </a>
+                    <a href="/06_Inventario_Entrada.html" class="btn btn-success">
+                        <i class="fas fa-arrow-down-to-line"></i> Registrar Entrada
+                    </a>
+                    <a href="/07_Inventario_Salida.html" class="btn btn-danger">
+                        <i class="fas fa-arrow-up-from-line"></i> Registrar Salida
+                    </a>
+                </div>
+            </div>
+
+            <!-- KPIs rápidos del período -->
+            <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+                <div class="kpi-card">
+                    <div class="kpi-icon success"><i class="fas fa-arrow-down-to-line"></i></div>
+                    <div>
+                        <div class="kpi-value" id="kpiEntradas">0</div>
+                        <div class="kpi-label">Entradas este mes</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon danger"><i class="fas fa-arrow-up-from-line"></i></div>
+                    <div>
+                        <div class="kpi-value" id="kpiSalidas">0</div>
+                        <div class="kpi-label">Salidas este mes</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon warning"><i class="fas fa-sliders"></i></div>
+                    <div>
+                        <div class="kpi-value" id="kpiAjustes">0</div>
+                        <div class="kpi-label">Ajustes manuales</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon pink"><i class="fas fa-scale-balanced"></i></div>
+                    <div>
+                        <div class="kpi-value" id="kpiBalance">0</div>
+                        <div class="kpi-label">Balance neto (unidades)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros — HU-07 criterio: rango de fechas -->
+            <div class="filter-bar">
+                <div class="form-group" style="min-width:160px;margin-bottom:0">
+                    <label class="form-label">Fecha desde</label>
+                    <input type="date" class="form-control" id="fechaDesde" value="2026-07-01">
+                </div>
+                <div class="form-group" style="min-width:160px;margin-bottom:0">
+                    <label class="form-label">Fecha hasta</label>
+                    <input type="date" class="form-control" id="fechaHasta" value="2026-07-27">
+                </div>
+                <div class="form-group" style="min-width:150px;margin-bottom:0">
+                    <label class="form-label">Tipo de movimiento</label>
+                    <select class="form-control" id="filtroTipo">
+                        <option value="">Todos</option>
+                        <option value="Entrada">Entradas</option>
+                        <option value="Salida">Salidas</option>
+                        <option value="Ajuste">Ajustes</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:1;min-width:180px;margin-bottom:0">
+                    <label class="form-label">Producto</label>
+                    <div class="input-icon-left">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="text" class="form-control" id="filtroProducto" placeholder="Nombre o SKU…">
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:flex-end">
+                    <button class="btn btn-primary" onclick="filtrarMovimientos()"><i class="fas fa-filter"></i> Filtrar</button>
+                    <button class="btn btn-secondary" onclick="limpiarFiltros()"><i class="fas fa-rotate-left"></i></button>
+                </div>
+            </div>
+
+            <!-- Alerta de rango inconsistente (HU-07 criterio 2) -->
+            <div class="alert alert-danger" id="alertRango" style="display:none">
+                <i class="fas fa-circle-exclamation"></i>
+                <div><strong>Rango de fechas incorrecto.</strong> La fecha de inicio no puede ser posterior a la fecha final.</div>
+            </div>
+
+            <!-- Tabla de movimientos -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Registro de Movimientos</div>
+                    <div class="d-flex gap-8 align-center">
+                        <span class="table-info" id="movInfo">Mostrando todos los registros</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Fecha / Hora</th>
+                                <th>Producto</th>
+                                <th>Código SKU</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                                <th>Stock Resultante</th>
+                                <th>Motivo</th>
+                                <th>Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMov">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                    <button class="btn btn-secondary btn-sm" id="paginaAnterior" type="button" disabled>Anterior</button>
+                    <span id="paginaMov">Total: 0 registros</span>
+                    <button class="btn btn-secondary btn-sm" id="paginaSiguiente" type="button" disabled>Siguiente</button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+
+<script>
+let movimientos = [];
+let paginaActual = 1;
+let totalPaginas = 0;
+const tamanoPagina = 50;
+let controladorMovimientos = null;
+
+function tipoClass(tipo) {
+    if (tipo === 'Entrada') return 'badge mov-entrada';
+    if (tipo === 'Salida') return 'badge mov-salida';
+    return 'badge mov-ajuste';
+}
+
+function cantClass(tipo, cant, motivo) {
+    if (tipo === 'Entrada') return `<span class="text-success fw-bold">+${cant}</span>`;
+    if (tipo === 'Salida') return `<span class="text-danger fw-bold">-${cant}</span>`;
+    const diferencia = Number(motivo.match(/diferencia ([+-]\d+)/i)?.[1] || 0);
+    return `<span class="${diferencia < 0 ? 'text-danger' : 'text-warning'} fw-bold">${diferencia > 0 ? '+' : ''}${diferencia || `~${cant}`}</span>`;
+}
+
+function formatoFecha(fecha) {
+    return new Date(fecha).toLocaleString('es-CR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function escapar(valor) {
+    const div = document.createElement('div');
+    div.textContent = valor ?? '';
+    return div.innerHTML;
+}
+
+function renderMov(lista) {
+    document.getElementById('tbodyMov').innerHTML = lista.length
+        ? lista.map(m => `<tr>
+            <td class="text-muted fs-12">#${m.idMovimiento}</td>
+            <td><small>${formatoFecha(m.fecha)}</small></td>
+            <td><strong>${escapar(m.producto)}</strong></td>
+            <td><span class="text-muted fs-12">${escapar(m.sku)}</span></td>
+            <td><span class="${tipoClass(m.tipoMovimiento)}"><i class="fas ${m.tipoMovimiento === 'Entrada' ? 'fa-arrow-down' : m.tipoMovimiento === 'Salida' ? 'fa-arrow-up' : 'fa-sliders'}"></i> ${escapar(m.tipoMovimiento)}</span></td>
+            <td>${cantClass(m.tipoMovimiento, m.cantidad, m.motivo)}</td>
+            <td class="fw-medium">${m.stockResultante}</td>
+            <td><span class="fs-12">${escapar(m.motivo)}</span></td>
+            <td><span class="fs-12"><i class="fas fa-user-circle text-muted"></i> ${escapar(m.usuario)}</span></td>
+        </tr>`).join('')
+        : `<tr><td colspan="9"><div class="empty-state"><i class="fas fa-inbox"></i><p>No se encontraron movimientos con los filtros aplicados.</p></div></td></tr>`;
+
+    document.getElementById('movInfo').textContent = `Mostrando ${lista.length} registro(s)`;
+    document.getElementById('paginaMov').textContent = `Total: ${lista.length} registro(s)`;
+}
+
+function actualizarKpis(kpis) {
+    document.getElementById('kpiEntradas').textContent = kpis.entradas;
+    document.getElementById('kpiSalidas').textContent = kpis.salidas;
+    document.getElementById('kpiAjustes').textContent = kpis.ajustes;
+    document.getElementById('kpiBalance').textContent = (kpis.balance >= 0 ? '+' : '') + kpis.balance;
+}
+
+function obtenerFiltros() {
+    const desde = document.getElementById('fechaDesde').value;
+    const hasta = document.getElementById('fechaHasta').value;
+    return {
+        desde,
+        hasta,
+        tipo: document.getElementById('filtroTipo').value,
+        producto: document.getElementById('filtroProducto').value.trim()
+    };
+}
+
+function filtrarMovimientos() {
+    const { desde, hasta } = obtenerFiltros();
+    if (desde && hasta && desde > hasta) {
+        document.getElementById('alertRango').style.display = 'flex';
+        return;
+    }
+    document.getElementById('alertRango').style.display = 'none';
+    cargarMovimientos(1);
+}
+
+function limpiarFiltros() {
+    document.getElementById('fechaDesde').value = '';
+    document.getElementById('fechaHasta').value = '';
+    document.getElementById('filtroTipo').value = '';
+    document.getElementById('filtroProducto').value = '';
+    document.getElementById('alertRango').style.display = 'none';
+    cargarMovimientos(1);
+}
+
+async function cargarMovimientos(pagina = 1) {
+    if (controladorMovimientos) controladorMovimientos.abort();
+    controladorMovimientos = new AbortController();
+    const parametros = new URLSearchParams({
+        pagina: String(pagina),
+        tamanoPagina: String(tamanoPagina)
+    });
+    const filtros = obtenerFiltros();
+    for (const [clave, valor] of Object.entries(filtros)) {
+        if (valor) parametros.set(clave, valor);
+    }
+
+    document.getElementById('tbodyMov').innerHTML =
+        '<tr><td colspan="9" class="text-center">Cargando movimientos...</td></tr>';
+    try {
+        const response = await fetch(`/api/inventario/movimientos?${parametros}`, {
+            signal: controladorMovimientos.signal
+        });
+        if (response.status === 401) {
+            window.location.href = '/login.html';
+            return;
+        }
+        if (!response.ok) throw new Error(`Error cargando movimientos: HTTP ${response.status}.`);
+        const datos = await response.json();
+        if (!datos || !Array.isArray(datos.elementos) || !datos.kpis)
+            throw new Error('El servidor devolvió un formato de movimientos inesperado.');
+        movimientos = datos.elementos;
+        paginaActual = datos.pagina;
+        totalPaginas = datos.totalPaginas;
+        actualizarKpis(datos.kpis);
+        renderMov(movimientos);
+        document.getElementById('movInfo').textContent =
+            `Mostrando ${movimientos.length} de ${datos.total} registro(s)`;
+        document.getElementById('paginaMov').textContent =
+            datos.total === 0
+                ? 'Sin resultados'
+                : `Página ${paginaActual} de ${totalPaginas} · Total: ${datos.total} registro(s)`;
+        document.getElementById('paginaAnterior').disabled = paginaActual <= 1;
+        document.getElementById('paginaSiguiente').disabled =
+            totalPaginas === 0 || paginaActual >= totalPaginas;
+    } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('No fue posible cargar los movimientos.', error);
+        const detalle = error instanceof Error ? ` ${error.message}` : '';
+        document.getElementById('tbodyMov').innerHTML =
+            `<tr><td colspan="9"><div class="empty-state"><p>No fue posible cargar los movimientos.${detalle}</p></div></td></tr>`;
+    }
+}
+
+document.getElementById('paginaAnterior').addEventListener('click', () =>
+    cargarMovimientos(paginaActual - 1));
+document.getElementById('paginaSiguiente').addEventListener('click', () =>
+    cargarMovimientos(paginaActual + 1));
+
+document.getElementById('btnLogout').addEventListener('click', async event => {
+    event.preventDefault();
+    try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (error) {
+        console.error('No fue posible cerrar sesión.', error);
+    }
+    window.location.href = '/login.html';
+});
+
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+});
+
+async function cargarUsuario() {
+    const response = await fetch('/api/auth/user');
+    if (response.status === 401) { window.location.href = '/login.html'; return; }
+    if (!response.ok) throw new Error('No fue posible validar la sesión.');
+    const usuario = await response.json();
+    document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+    document.getElementById('userRole').textContent = usuario.rol || '';
+    document.getElementById('userAvatar').textContent =
+        (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+}
+
+document.getElementById('fechaDesde').value = '';
+document.getElementById('fechaHasta').value = '';
+document.getElementById('kpiEntradas').textContent = '0';
+cargarUsuario().catch(error => console.error(error));
+cargarMovimientos(1);
+</script>
+</body>
+</html>

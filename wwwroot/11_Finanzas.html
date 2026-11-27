@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rentabilidad | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display:none !important; }
+        .finance-intro,.finance-filter,.finance-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+        .finance-intro { margin-bottom:18px; }
+        .finance-filter { justify-content:flex-start; margin-bottom:18px; padding:14px; background:#fff; border:1px solid var(--border-color); border-radius:var(--radius); }
+        .finance-filter .form-group { min-width:155px; margin:0; }
+        .finance-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:10px; }
+        .finance-kpi { position:relative; min-width:0; padding:16px 17px 15px; overflow:hidden; background:#fff; border:1px solid var(--border-color); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+        .finance-kpi::before { position:absolute; inset:0 auto 0 0; width:4px; background:var(--pink); content:""; }
+        .finance-kpi.sales-cost::before { background:#e6a23c; }
+        .finance-kpi.sales-profit::before { background:#28a879; }
+        .finance-kpi.sales-units::before { background:#5686d8; }
+        .finance-kpi-label { color:var(--text-muted); font-size:12px; font-weight:600; }
+        .finance-kpi-value { display:block; margin-top:7px; font:700 20px/1.3 Montserrat,sans-serif; }
+        .finance-kpi-note { color:var(--text-muted); font-size:11px; }
+        .finance-kpi-secondary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+        .finance-kpi-secondary .finance-kpi { padding-top:12px; padding-bottom:12px; background:#f8f9fb; box-shadow:none; }
+        .finance-charts { display:grid; grid-template-columns:1.35fr 1fr; gap:15px; margin-bottom:18px; }
+        .finance-card { min-width:0; margin-bottom:18px; }
+        .finance-card-body { padding:17px; }
+        .finance-title { font:600 14px Montserrat,sans-serif; }
+        .finance-subtitle,.finance-muted { color:var(--text-muted); font-size:11px; }
+        .finance-chart { width:100%; height:230px; display:block; margin-top:10px; }
+        .finance-legend { display:flex; flex-wrap:wrap; gap:14px; color:var(--text-muted); font-size:11px; }
+        .finance-legend i { margin-right:5px; }
+        .finance-note { padding:11px 14px; margin-bottom:16px; border:1px solid #90caf9; border-radius:var(--radius-sm); background:#e3f2fd; color:#174b70; font-size:12px; }
+        .finance-table .product-name { min-width:170px; font-weight:600; }
+        .finance-table .positive { color:var(--success); font-weight:700; }
+        .finance-table .negative { color:var(--danger); font-weight:700; }
+        .finance-toolbar { padding:15px 17px; }
+        .finance-badge { display:inline-block; padding:3px 8px; border-radius:20px; background:var(--pink-bg); color:var(--pink-hover); font-size:11px; font-weight:700; }
+        @media(max-width:1000px) { .finance-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:760px) { .finance-charts { grid-template-columns:1fr; } }
+        @media(max-width:480px) { .finance-kpis,.finance-kpi-secondary { gap:8px; } .finance-kpi { padding:12px; } .finance-kpi-value { font-size:16px; } .finance-chart { height:210px; } }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-paw"></i></div><div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Análisis</div>
+            <a href="/11_Finanzas.html" class="sidebar-item active"><i class="fas fa-chart-pie"></i> Rentabilidad</a>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/09_Roles.html" class="sidebar-item roles-only-nav" hidden><i class="fas fa-user-shield"></i> Gestión de Roles</a>
+            <a href="/10_Bitacora.html" class="sidebar-item audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Análisis <span class="crumb-sep">/</span> <span class="current">Rentabilidad</span></div>
+            <div class="topnav-actions"><div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div></div></div>
+        </nav>
+        <main class="page-content">
+            <div class="finance-intro">
+                <div><h1 class="page-title">Rentabilidad de productos</h1><p class="page-subtitle">Costos derivados del precio del catálogo y salidas de inventario registradas como ventas.</p></div>
+                <button class="btn btn-secondary" id="btnActualizar" type="button"><i class="fas fa-rotate"></i> Actualizar</button>
+            </div>
+
+            <div class="alert alert-danger" id="alertError" role="alert" hidden><i class="fas fa-circle-exclamation"></i><div id="mensajeError"></div></div>
+            <div class="finance-filter">
+                <div class="form-group"><label class="form-label" for="fechaDesde">Desde</label><input class="form-control" type="date" id="fechaDesde"></div>
+                <div class="form-group"><label class="form-label" for="fechaHasta">Hasta</label><input class="form-control" type="date" id="fechaHasta"></div>
+                <button class="btn btn-primary" id="btnConsultar" type="button"><i class="fas fa-filter"></i> Consultar</button>
+                <span class="finance-muted">Período máximo: 366 días.</span>
+            </div>
+
+            <section class="finance-kpis" aria-label="Resumen de ventas">
+                <article class="finance-kpi"><span class="finance-kpi-label">Ventas estimadas</span><strong class="finance-kpi-value" id="kpiVentas">—</strong><span class="finance-kpi-note">Salidas cuyo motivo indica venta</span></article>
+                <article class="finance-kpi sales-cost"><span class="finance-kpi-label">Costo de esas ventas</span><strong class="finance-kpi-value" id="kpiCosto">—</strong><span class="finance-kpi-note">Costo estimado de las unidades vendidas</span></article>
+                <article class="finance-kpi sales-profit"><span class="finance-kpi-label">Ganancia bruta estimada</span><strong class="finance-kpi-value" id="kpiGanancia">—</strong><span class="finance-kpi-note">Ventas menos costo estimado</span></article>
+                <article class="finance-kpi sales-units"><span class="finance-kpi-label">Unidades vendidas</span><strong class="finance-kpi-value" id="kpiUnidades">—</strong><span class="finance-kpi-note">Cantidad registrada como venta</span></article>
+            </section>
+            <section class="finance-kpi-secondary" aria-label="Otras salidas y valor actual del inventario">
+                <article class="finance-kpi"><span class="finance-kpi-label">Costo estimado de otras salidas</span><strong class="finance-kpi-value" id="kpiCostoOtrasSalidas">—</strong><span class="finance-kpi-note">Salidas no clasificadas como venta; costo según catálogo</span></article>
+                <article class="finance-kpi"><span class="finance-kpi-label">Valor actual del inventario al costo</span><strong class="finance-kpi-value" id="kpiInvCosto">—</strong><span class="finance-kpi-note">Existencias actuales × costo unitario</span></article>
+                <article class="finance-kpi"><span class="finance-kpi-label">Valor actual del inventario a precio de venta</span><strong class="finance-kpi-value" id="kpiInvVenta">—</strong><span class="finance-kpi-note">Existencias actuales × precio vigente</span></article>
+            </section>
+
+            <p class="finance-note"><strong>Cálculo:</strong> costo unitario = precio de venta × (1 − margen / 100); ganancia bruta = precio − costo. Todas las salidas aparecen en el historial; solo las que indican venta se suman a ingresos y ganancias. Las salidas no comerciales se muestran como costo estimado según el catálogo. Los productos existentes conservan el margen inicial de 45%; se puede modificar al agregar o editar el producto. Las ventas históricas se estiman con los precios actuales porque los movimientos no guardan el precio al momento de registrarse.</p>
+
+            <section class="finance-charts">
+                <article class="card finance-card"><div class="finance-card-body">
+                    <h2 class="finance-title">Tendencia diaria: ventas y costo</h2>
+                    <p class="finance-subtitle">Cada punto representa un día; el eje vertical muestra colones.</p>
+                    <canvas class="finance-chart" id="chartVentas" role="img" aria-label="Gráfico diario de ventas estimadas y costo vendido"></canvas>
+                    <div class="finance-legend"><span><i class="fas fa-circle" style="color:#d81b60"></i> Ventas estimadas</span><span><i class="fas fa-circle" style="color:#f59e0b"></i> Costo de ventas</span></div>
+                </div></article>
+                <article class="card finance-card"><div class="finance-card-body">
+                    <h2 class="finance-title">Ganancia bruta por producto</h2>
+                    <p class="finance-subtitle">Estimación del período, ordenada por producto.</p>
+                    <canvas class="finance-chart" id="chartGanancia" role="img" aria-label="Gráfico de ganancia bruta estimada por producto"></canvas>
+                </div></article>
+            </section>
+
+            <section class="card finance-card">
+                <div class="finance-toolbar"><div><h2 class="finance-title">Costo, venta y margen del catálogo</h2><p class="finance-subtitle">Para ajustar el margen, usa la opción de edición en el catálogo de productos.</p></div><span class="finance-badge">Margen inicial: 45%</span></div>
+                <div class="table-responsive"><table class="data-table finance-table">
+                    <thead><tr><th>SKU / Producto</th><th>Existencia</th><th>Costo unitario</th><th>Precio de venta</th><th>Ganancia unitaria</th><th>Margen</th><th>Vendidas*</th><th>Venta estimada*</th></tr></thead>
+                    <tbody id="tablaProductos"><tr><td colspan="8" class="text-center">Cargando productos...</td></tr></tbody>
+                </table></div>
+                <div class="card-body finance-muted">*Según movimientos cuya descripción incluye “venta”; valorados al precio actual del catálogo.</div>
+            </section>
+
+            <section class="card finance-card">
+                <div class="card-header"><div><h2 class="finance-title">Salidas de inventario</h2><p class="finance-subtitle">Todas las salidas del período; solo las ventas se suman a los ingresos.</p></div></div>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Clasificación</th><th>Costo de salida estimado</th><th>Venta estimada</th><th>Motivo registrado</th></tr></thead>
+                    <tbody id="tablaVentas"><tr><td colspan="7" class="text-center">Cargando movimientos...</td></tr></tbody>
+                </table></div>
+            </section>
+        </main>
+    </div>
+</div>
+<script>
+    const crc = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
+    const pct = new Intl.NumberFormat('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    let resumenActual = null;
+    let cargando = false;
+    let actualizacionPendiente = false;
+
+    function fechaLocal(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    async function jsonSeguro(response) {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+            if (response.status === 401) {
+                window.location.assign('/login.html');
+                throw new Error('La sesión expiró. Inicia sesión nuevamente.');
+            }
+            throw new Error(data?.message || `La solicitud falló (HTTP ${response.status}).`);
+        }
+        return data;
+    }
+
+    function mostrarError(texto) {
+        const elemento = document.getElementById('alertError');
+        document.getElementById('mensajeError').textContent = texto;
+        elemento.hidden = false;
+    }
+
+    function dibujarFlujo(canvas, dias) {
+        const box = canvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        const width = Math.max(280, box.width);
+        const height = Math.max(190, box.height);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(ratio, ratio);
+        ctx.clearRect(0, 0, width, height);
+        const pad = { left:58, right:12, top:12, bottom:30 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+        const dataMax = Math.max(0, ...dias.flatMap(day => [day.ventas, day.costoMercaderia]));
+        const rawStep = Math.max(1, dataMax / 4);
+        const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const stepFactor = [1, 2, 5, 10].find(factor => factor * magnitude >= rawStep) || 10;
+        const step = stepFactor * magnitude;
+        const max = step * 4;
+        ctx.font = '10px Roboto,sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 4; i++) {
+            const y = pad.top + plotH * i / 4;
+            ctx.strokeStyle = '#e7e9ed';
+            ctx.beginPath();
+            ctx.moveTo(pad.left, y);
+            ctx.lineTo(width - pad.right, y);
+            ctx.stroke();
+            ctx.fillStyle = '#6c757d';
+            ctx.fillText(crc.format(max * (4 - i) / 4), pad.left - 6, y);
+        }
+        if (!dias.length) return;
+
+        const xFor = index => pad.left + (dias.length === 1 ? plotW / 2 : plotW * index / (dias.length - 1));
+        const yFor = value => pad.top + plotH - value / max * plotH;
+        const series = [
+            { key: 'ventas', color: '#d81b60' },
+            { key: 'costoMercaderia', color: '#f59e0b' }
+        ];
+        series.forEach(({ key, color }) => {
+            ctx.beginPath();
+            dias.forEach((day, index) => {
+                const x = xFor(index);
+                const y = yFor(day[key]);
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            const markerStep = Math.max(1, Math.ceil(dias.length / 16));
+            dias.forEach((day, index) => {
+                if (dias.length > 20 && index % markerStep !== 0 && index !== dias.length - 1) return;
+                ctx.beginPath();
+                ctx.arc(xFor(index), yFor(day[key]), 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+        });
+
+        const labelStep = Math.max(1, Math.ceil((dias.length - 1) / 6));
+        dias.forEach((day, index) => {
+            if (index % labelStep !== 0 && index !== dias.length - 1) return;
+            ctx.fillStyle = '#6c757d';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(day.fecha.slice(5).replace('-', '/'), xFor(index), pad.top + plotH + 7);
+        });
+    }
+
+    function dibujarGanancias(canvas, productos) {
+        const box = canvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        const width = Math.max(260, box.width);
+        const height = Math.max(190, box.height);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(ratio, ratio);
+        ctx.clearRect(0, 0, width, height);
+        const items = productos.filter(item => item.gananciaBrutaEstimada > 0)
+            .sort((a, b) => b.gananciaBrutaEstimada - a.gananciaBrutaEstimada).slice(0, 6);
+        if (!items.length) {
+            ctx.fillStyle = '#6c757d';
+            ctx.font = '13px Roboto,sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('No hay ventas registradas en este período.', width / 2, height / 2);
+            return;
+        }
+        const labelW = Math.min(150, width * .47);
+        const valW = 42;
+        const plotW = width - labelW - valW - 8;
+        const rowH = (height - 16) / items.length;
+        const max = Math.max(1, ...items.map(item => item.gananciaBrutaEstimada));
+        items.forEach((item, i) => {
+            const y = 8 + i * rowH;
+            const label = item.nombre.length > 20 ? `${item.nombre.slice(0, 18)}…` : item.nombre;
+            ctx.font = '10px Roboto,sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#495057';
+            ctx.fillText(label, labelW - 8, y + rowH / 2);
+            ctx.fillStyle = '#f1f3f5';
+            ctx.fillRect(labelW, y + rowH * .25, plotW, rowH * .5);
+            ctx.fillStyle = '#d81b60';
+            ctx.fillRect(labelW, y + rowH * .25, item.gananciaBrutaEstimada / max * plotW, rowH * .5);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#495057';
+            ctx.fillText(crc.format(item.gananciaBrutaEstimada), labelW + plotW + 6, y + rowH / 2);
+        });
+    }
+
+    function dibujarGraficos() {
+        if (!resumenActual) return;
+        dibujarFlujo(document.getElementById('chartVentas'), resumenActual.tendenciaDiaria);
+        dibujarGanancias(document.getElementById('chartGanancia'), resumenActual.productos);
+    }
+
+    function renderizarProductos(productos) {
+        const body = document.getElementById('tablaProductos');
+        body.replaceChildren();
+        productos.forEach(item => {
+            const row = document.createElement('tr');
+            const identity = document.createElement('td');
+            identity.className = 'product-name';
+            identity.textContent = `${item.sku} · ${item.nombre}`;
+            const stock = document.createElement('td');
+            stock.textContent = item.stockActual;
+            const cost = document.createElement('td');
+            cost.textContent = crc.format(item.costoUnitario);
+            const price = document.createElement('td');
+            price.textContent = crc.format(item.precio);
+            const gain = document.createElement('td');
+            gain.className = item.gananciaUnitaria >= 0 ? 'positive' : 'negative';
+            gain.textContent = crc.format(item.gananciaUnitaria);
+            const margin = document.createElement('td');
+            margin.className = item.margenPorcentaje >= 0 ? 'positive' : 'negative';
+            margin.textContent = `${pct.format(item.margenPorcentaje)}%`;
+            const sold = document.createElement('td');
+            sold.textContent = item.unidadesVendidas;
+            const sales = document.createElement('td');
+            sales.textContent = crc.format(item.ventasEstimadas);
+            row.append(identity, stock, cost, price, gain, margin, sold, sales);
+            body.append(row);
+        });
+        if (!productos.length) body.innerHTML = '<tr><td colspan="8" class="text-center">No hay productos activos.</td></tr>';
+    }
+
+    function renderizarMovimientos(movimientos) {
+        const body = document.getElementById('tablaVentas');
+        body.replaceChildren();
+        movimientos.forEach(item => {
+            const row = document.createElement('tr');
+            const fecha = document.createElement('td');
+            fecha.textContent = new Date(item.fecha).toLocaleString('es-CR');
+            const producto = document.createElement('td');
+            producto.textContent = item.producto;
+            const cantidad = document.createElement('td');
+            cantidad.textContent = item.cantidad;
+            const clasificacion = document.createElement('td');
+            clasificacion.textContent = item.esVenta ? 'Venta' : 'Salida no comercial';
+            const costo = document.createElement('td');
+            costo.textContent = crc.format(item.costoSalidaEstimado);
+            const venta = document.createElement('td');
+            venta.textContent = item.ventaEstimada === null ? 'No aplica' : crc.format(item.ventaEstimada);
+            const motivo = document.createElement('td');
+            motivo.textContent = item.motivo;
+            row.append(fecha, producto, cantidad, clasificacion, costo, venta, motivo);
+            body.append(row);
+        });
+        if (!movimientos.length) body.innerHTML = '<tr><td colspan="7" class="text-center">No hay salidas registradas en este período.</td></tr>';
+    }
+
+    function renderizar(data) {
+        resumenActual = data;
+        const kpi = data.indicadores;
+        document.getElementById('kpiVentas').textContent = crc.format(kpi.ventasEstimadas);
+        document.getElementById('kpiCosto').textContent = crc.format(kpi.costoMercaderiaEstimada);
+        document.getElementById('kpiGanancia').textContent = crc.format(kpi.gananciaBrutaEstimada);
+        document.getElementById('kpiUnidades').textContent = kpi.unidadesVendidas;
+        document.getElementById('kpiCostoOtrasSalidas').textContent = crc.format(kpi.costoSalidasNoVentaEstimado);
+        document.getElementById('kpiInvCosto').textContent = crc.format(kpi.valorInventarioCosto);
+        document.getElementById('kpiInvVenta').textContent = crc.format(kpi.valorInventarioVenta);
+        renderizarProductos(data.productos);
+        renderizarMovimientos(data.movimientosSalida);
+        dibujarGraficos();
+    }
+
+    async function cargarResumen() {
+        if (cargando) {
+            actualizacionPendiente = true;
+            return;
+        }
+        const desde = document.getElementById('fechaDesde').value;
+        const hasta = document.getElementById('fechaHasta').value;
+        if (!desde || !hasta) {
+            mostrarError('Selecciona las dos fechas para consultar.');
+            return;
+        }
+        cargando = true;
+        document.getElementById('btnConsultar').disabled = true;
+        document.getElementById('btnActualizar').disabled = true;
+        document.getElementById('alertError').hidden = true;
+        try {
+            const query = new URLSearchParams({ desde, hasta });
+            renderizar(await jsonSeguro(await fetch(`/api/finanzas/resumen?${query}`, { cache: 'no-store' })));
+        } catch (error) {
+            mostrarError(error.message);
+        } finally {
+            cargando = false;
+            document.getElementById('btnConsultar').disabled = false;
+            document.getElementById('btnActualizar').disabled = false;
+            if (actualizacionPendiente) {
+                actualizacionPendiente = false;
+                cargarResumen();
+            }
+        }
+    }
+
+    async function cargarUsuario() {
+        const usuario = await jsonSeguro(await fetch('/api/auth/user'));
+        document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+        document.getElementById('userRole').textContent = usuario.rol || '';
+        document.getElementById('userAvatar').textContent =
+            (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+    }
+
+    document.getElementById('sidebarToggle').addEventListener('click', () =>
+        document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        try { await fetch('/api/auth/logout', { method: 'POST' }); }
+        finally { window.location.assign('/login.html'); }
+    });
+    document.getElementById('btnConsultar').addEventListener('click', cargarResumen);
+    document.getElementById('btnActualizar').addEventListener('click', cargarResumen);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) cargarResumen();
+    });
+    window.addEventListener('focus', cargarResumen);
+    window.addEventListener('pageshow', cargarResumen);
+    window.addEventListener('resize', () => window.requestAnimationFrame(dibujarGraficos));
+    if (typeof BroadcastChannel !== 'undefined') {
+        const canalFinanzas = new BroadcastChannel('sigipp-finanzas');
+        canalFinanzas.addEventListener('message', event => {
+            if (event.data?.tipo === 'salida-registrada') cargarResumen();
+        });
+        window.addEventListener('pagehide', () => canalFinanzas.close(), { once: true });
+    }
+    window.setInterval(() => {
+        if (!document.hidden) cargarResumen();
+    }, 2000);
+
+    const hoy = new Date();
+    document.getElementById('fechaDesde').value = fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+    document.getElementById('fechaHasta').value = fechaLocal(hoy);
+    cargarUsuario().then(cargarResumen).catch(error => mostrarError(error.message));
+</script>
+</body>
+</html>

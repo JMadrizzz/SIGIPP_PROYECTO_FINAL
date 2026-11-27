@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitácora de Auditoría | SIGIPP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/admin-nav.js"></script>
+    <style>
+        [hidden] { display: none !important; }
+        .audit-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .audit-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-top:1px solid var(--border-color); }
+        .audit-page-buttons { display:flex; gap:6px; align-items:center; }
+        .audit-details { min-width:240px; max-width:440px; white-space:normal; line-height:1.45; }
+        @media (max-width:768px) { .audit-kpis { grid-template-columns:1fr 1fr; } }
+        @media (max-width:480px) { .audit-kpis { grid-template-columns:1fr; } .audit-pagination { align-items:flex-start; flex-direction:column; } }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-paw"></i></div><div><div class="logo-text">SIGIPP</div><div class="logo-sub">Pink Poodle</div></div></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Principal</div>
+            <a href="/Dashboard" class="sidebar-item"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <div class="sidebar-section-label">Inventario</div>
+            <a href="/productos.html" class="sidebar-item"><i class="fas fa-box-open"></i> Catálogo de Productos</a>
+            <div class="sidebar-submenu">
+                <a href="/05_Inventario_Movimientos.html" class="sidebar-item"><i class="fas fa-arrows-left-right"></i> Movimientos</a>
+                <a href="/06_Inventario_Entrada.html" class="sidebar-item"><i class="fas fa-arrow-down-to-line"></i> Registrar Entrada</a>
+                <a href="/07_Inventario_Salida.html" class="sidebar-item"><i class="fas fa-arrow-up-from-line"></i> Registrar Salida</a>
+            </div>
+            <div class="sidebar-section-label">Administración</div>
+            <a href="/09_Usuarios.html" class="sidebar-item admin-only-nav" hidden><i class="fas fa-users-gear"></i> Gestión de Usuarios</a>
+            <a href="/10_Bitacora.html" class="sidebar-item active audit-only-nav" hidden><i class="fas fa-shield-halved"></i> Bitácora de Auditoría</a>
+            <a href="/login.html" class="sidebar-item" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </nav>
+        <div class="sidebar-footer">SIGIPP v1.0.0 &copy; 2026 &bull; Pink Poodle</div>
+    </aside>
+
+    <div class="main-wrapper">
+        <nav class="topnav">
+            <button class="topnav-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <div class="topnav-breadcrumb">Administración <span class="crumb-sep">/</span> <span class="current">Bitácora de Auditoría</span></div>
+            <div class="topnav-actions"><div class="user-menu"><div class="user-avatar" id="userAvatar">--</div><div><div class="user-name" id="userName">Usuario</div><div class="user-role" id="userRole"></div></div></div></div>
+        </nav>
+
+        <main class="page-content">
+            <div class="alert alert-warning mb-16"><i class="fas fa-shield-halved"></i><div><strong>Registro de solo lectura.</strong> Las acciones de auditoría son inmutables y no se pueden editar ni eliminar.</div></div>
+            <div class="alert alert-danger mb-16" id="auditError" role="alert" hidden></div>
+
+            <div class="page-header">
+                <div><h1 class="page-title">Bitácora de Auditoría</h1><p class="page-subtitle">Acciones registradas con fecha, usuario, dirección IP y detalle.</p></div>
+                <div class="page-actions"><button class="btn btn-secondary" type="button" id="btnExportar"><i class="fas fa-file-csv"></i> Exportar CSV</button></div>
+            </div>
+
+            <div class="kpi-grid audit-kpis mb-20">
+                <div class="kpi-card"><div class="kpi-icon dark"><i class="fas fa-list-check"></i></div><div><div class="kpi-value" id="kpiTotal">0</div><div class="kpi-label">Registros de auditoría</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon success"><i class="fas fa-right-to-bracket"></i></div><div><div class="kpi-value" id="kpiLogins">0</div><div class="kpi-label">Inicios de sesión este mes</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon warning"><i class="fas fa-arrows-left-right"></i></div><div><div class="kpi-value" id="kpiMovimientos">0</div><div class="kpi-label">Movimientos de inventario</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-user-pen"></i></div><div><div class="kpi-value" id="kpiUsuarios">0</div><div class="kpi-label">Acciones sobre usuarios</div></div></div>
+            </div>
+
+            <form class="filter-bar" id="formFiltros">
+                <div class="form-group"><label class="form-label" for="fDesde">Fecha desde</label><input class="form-control" type="date" id="fDesde"></div>
+                <div class="form-group"><label class="form-label" for="fHasta">Fecha hasta</label><input class="form-control" type="date" id="fHasta"></div>
+                <div class="form-group"><label class="form-label" for="fUsuario">Usuario</label><select class="form-control" id="fUsuario"><option value="">Todos los usuarios</option></select></div>
+                <div class="form-group"><label class="form-label" for="fAccion">Acción</label><select class="form-control" id="fAccion">
+                    <option value="">Todas las acciones</option><option value="LOGIN">Inicio de sesión</option><option value="CREATE">Creación</option><option value="UPDATE">Actualización</option><option value="BLOCK">Bloqueo</option><option value="UNBLOCK">Activación</option><option value="ENTRY">Entrada de inventario</option><option value="EXIT">Salida de inventario</option><option value="ADJUST">Ajuste por conteo</option><option value="RECEIVE">Recepción de compra</option>
+                </select></div>
+                <div class="form-group"><label class="form-label" for="fTabla">Tabla afectada</label><select class="form-control" id="fTabla">
+                    <option value="">Todas</option><option value="Usuario">Usuario</option><option value="Rol">Rol</option><option value="Producto">Producto</option><option value="Proveedor">Proveedor</option><option value="OrdenCompra">OrdenCompra</option><option value="MovimientoInventario">MovimientoInventario</option>
+                </select></div>
+                <div class="d-flex gap-8"><button class="btn btn-primary" type="submit"><i class="fas fa-filter"></i> Filtrar</button><button class="btn btn-secondary" type="button" id="btnLimpiar">Limpiar</button></div>
+            </form>
+
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i class="fas fa-shield-halved"></i> Registro de Auditoría <span class="badge badge-dark">Solo lectura</span></div><span class="table-info" id="logInfo">Cargando…</span></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Fecha / Hora</th><th>Usuario</th><th>Dirección IP</th><th>Acción</th><th>Tabla</th><th>Detalle</th></tr></thead>
+                        <tbody id="tbodyLogs"><tr><td colspan="7">Cargando registros…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="audit-pagination"><span id="paginaInfo">Página 1 de 1</span><div class="audit-page-buttons"><button class="btn btn-secondary btn-sm" id="btnAnterior" type="button" aria-label="Página anterior"><i class="fas fa-chevron-left"></i></button><button class="btn btn-secondary btn-sm" id="btnSiguiente" type="button" aria-label="Página siguiente"><i class="fas fa-chevron-right"></i></button></div></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+(() => {
+    const pageSize = 25;
+    let pagina = 1;
+    let totalPaginas = 1;
+    let usuarios = [];
+    let registrosActuales = [];
+
+    function mostrarError(mensaje) {
+        const alerta = document.getElementById('auditError');
+        alerta.textContent = mensaje;
+        alerta.hidden = false;
+    }
+
+    async function request(url) {
+        const response = await fetch(url);
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+            window.location.assign('/login.html');
+            throw new Error(data.message || 'La sesión expiró.');
+        }
+        if (response.status === 403) {
+            throw new Error(data.message || 'No está autorizado para realizar esta acción.');
+        }
+        if (!response.ok) throw new Error(data.message || 'No fue posible cargar la bitácora.');
+        return data;
+    }
+
+    function parametros(paginaSolicitada, tamano = pageSize) {
+        const query = new URLSearchParams({ pagina: String(paginaSolicitada), tamanoPagina: String(tamano) });
+        const desde = document.getElementById('fDesde').value;
+        const hasta = document.getElementById('fHasta').value;
+        const usuarioId = document.getElementById('fUsuario').value;
+        const accion = document.getElementById('fAccion').value;
+        const tabla = document.getElementById('fTabla').value;
+        if (desde) query.set('desde', desde);
+        if (hasta) query.set('hasta', hasta);
+        if (usuarioId) query.set('usuarioId', usuarioId);
+        if (accion) query.set('accion', accion);
+        if (tabla) query.set('tabla', tabla);
+        return query;
+    }
+
+    function renderizarAccion(accion) {
+        const apariencia = {
+            LOGIN: ['badge-success', 'Inicio de sesión'],
+            LOGIN_FAIL: ['badge-danger', 'Acceso fallido'],
+            CREATE: ['badge-info', 'Creación'],
+            INSERT: ['badge-info', 'Registro'],
+            UPDATE: ['badge-warning', 'Actualización'],
+            BLOCK: ['badge-danger', 'Bloqueo'],
+            UNBLOCK: ['badge-success', 'Activación'],
+            DELETE: ['badge-danger', 'Baja'],
+            ENTRY: ['badge-success', 'Entrada'],
+            EXIT: ['badge-danger', 'Salida'],
+            ADJUST: ['badge-warning', 'Ajuste'],
+            RECEIVE: ['badge-success', 'Recepción']
+        }[accion] || ['badge-dark', accion];
+        const badge = document.createElement('span');
+        badge.className = `badge ${apariencia[0]}`;
+        badge.textContent = apariencia[1];
+        return badge;
+    }
+
+    function pintarTabla(registros) {
+        const cuerpo = document.getElementById('tbodyLogs');
+        cuerpo.replaceChildren();
+        if (!registros.length) {
+            const fila = cuerpo.insertRow();
+            const celda = fila.insertCell();
+            celda.colSpan = 7;
+            celda.className = 'text-center';
+            celda.textContent = 'No hay registros que coincidan con los filtros.';
+            return;
+        }
+
+        registros.forEach(registro => {
+            const fila = cuerpo.insertRow();
+            fila.insertCell().textContent = `#${registro.id}`;
+            fila.insertCell().textContent = new Intl.DateTimeFormat('es-CR', { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(registro.fecha));
+            fila.insertCell().textContent = registro.usuario;
+            fila.insertCell().textContent = registro.ip;
+            fila.insertCell().append(renderizarAccion(registro.accion));
+            const tabla = document.createElement('span');
+            tabla.className = 'badge badge-dark';
+            tabla.textContent = registro.tabla;
+            fila.insertCell().append(tabla);
+            const detalle = fila.insertCell();
+            detalle.className = 'audit-details';
+            detalle.textContent = registro.detalle;
+        });
+    }
+
+    function poblarUsuarios(lista) {
+        if (lista.length === usuarios.length) return;
+        usuarios = lista;
+        const selector = document.getElementById('fUsuario');
+        const seleccionado = selector.value;
+        selector.replaceChildren(new Option('Todos los usuarios', ''));
+        usuarios.forEach(usuario => selector.add(new Option(usuario.nombre, String(usuario.id))));
+        selector.value = seleccionado;
+    }
+
+    async function cargar(paginaSolicitada = 1) {
+        document.getElementById('auditError').hidden = true;
+        try {
+            const datos = await request(`/api/bitacora?${parametros(paginaSolicitada)}`);
+            pagina = datos.pagina;
+            totalPaginas = Math.max(1, datos.totalPaginas);
+            registrosActuales = datos.registros;
+            poblarUsuarios(datos.usuarios);
+            document.getElementById('kpiTotal').textContent = datos.resumen.totalRegistros.toLocaleString('es-CR');
+            document.getElementById('kpiLogins').textContent = datos.resumen.accesosEsteMes.toLocaleString('es-CR');
+            document.getElementById('kpiMovimientos').textContent = datos.resumen.movimientosRegistrados.toLocaleString('es-CR');
+            document.getElementById('kpiUsuarios').textContent = datos.resumen.cambiosUsuarios.toLocaleString('es-CR');
+            document.getElementById('logInfo').textContent = `Mostrando ${registrosActuales.length} de ${datos.total} registro(s)`;
+            document.getElementById('paginaInfo').textContent = `Página ${pagina} de ${totalPaginas}`;
+            document.getElementById('btnAnterior').disabled = pagina <= 1;
+            document.getElementById('btnSiguiente').disabled = pagina >= totalPaginas;
+            pintarTabla(registrosActuales);
+        } catch (error) {
+            mostrarError(error.message);
+            document.getElementById('logInfo').textContent = 'Error al cargar los registros';
+        }
+    }
+
+    function valorCsv(valor) {
+        return `"${String(valor ?? '').replaceAll('"', '""')}"`;
+    }
+
+    async function exportarCsv() {
+        try {
+            const query = parametros(1, 100);
+            const primeraPagina = await request(`/api/bitacora?${query}`);
+            const registros = [...primeraPagina.registros];
+            for (let paginaExportacion = 2; paginaExportacion <= primeraPagina.totalPaginas; paginaExportacion++) {
+                const datos = await request(`/api/bitacora?${parametros(paginaExportacion, 100)}`);
+                registros.push(...datos.registros);
+            }
+            const lineas = [
+                ['ID', 'Fecha y hora', 'Usuario', 'IP', 'Accion', 'Tabla', 'Detalle'].map(valorCsv).join(','),
+                ...registros.map(registro => [registro.id, registro.fecha, registro.usuario, registro.ip, registro.accion, registro.tabla, registro.detalle].map(valorCsv).join(','))
+            ];
+            const archivo = new Blob(['\uFEFF' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(archivo);
+            enlace.download = 'bitacora-sigipp.csv';
+            enlace.click();
+            URL.revokeObjectURL(enlace.href);
+        } catch (error) {
+            mostrarError(error.message);
+        }
+    }
+
+    document.getElementById('formFiltros').addEventListener('submit', event => {
+        event.preventDefault();
+        cargar(1);
+    });
+    document.getElementById('btnLimpiar').addEventListener('click', () => {
+        document.getElementById('formFiltros').reset();
+        cargar(1);
+    });
+    document.getElementById('btnAnterior').addEventListener('click', () => { if (pagina > 1) cargar(pagina - 1); });
+    document.getElementById('btnSiguiente').addEventListener('click', () => { if (pagina < totalPaginas) cargar(pagina + 1); });
+    document.getElementById('btnExportar').addEventListener('click', exportarCsv);
+    document.getElementById('sidebarToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('mobile-open'));
+    document.getElementById('btnLogout').addEventListener('click', async event => {
+        event.preventDefault();
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.assign('/login.html');
+    });
+
+    fetch('/api/auth/user')
+        .then(response => {
+            if (!response.ok) throw new Error('No fue posible validar la sesión.');
+            return response.json();
+        })
+        .then(usuario => {
+            document.getElementById('userName').textContent = usuario.nombre || 'Usuario';
+            document.getElementById('userRole').textContent = usuario.rol || '';
+            document.getElementById('userAvatar').textContent = (usuario.nombre || 'U').trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join('').toUpperCase();
+        })
+        .catch(error => mostrarError(error.message));
+
+    cargar();
+})();
+</script>
+</body>
+</html>
